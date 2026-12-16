@@ -102,6 +102,7 @@ deb:
 
 mac:
     icon: build/public/icon.png
+    x64ArchFiles: "**/node_modules/**/{prebuild,prebuilds,bin,koffi}/**"
     asarUnpack:
         - "**/node_modules/grandiose/**"
         - "**/node_modules/osr-capture/**/*.node"
