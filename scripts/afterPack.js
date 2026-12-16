@@ -15,6 +15,10 @@ exports.default = async function afterPack(context) {
     const platform = context.electronPlatformName // "win32" | "darwin" | "linux"
     const arch = ARCH_NAMES[context.arch] || "x64"
 
+    // For macOS Universal builds, keep both x64 and arm64 prebuilds in both temp slices
+    // so @electron/universal sees symmetric Mach-O paths across arm64 and x64.
+    if (platform === "darwin" && String(context.appOutDir || "").includes("universal")) return
+
     const resourcesDir = platform === "darwin" ? path.join(context.appOutDir, `${context.packager.appInfo.productFilename}.app`, "Contents", "Resources") : path.join(context.appOutDir, "resources")
     const unpackedModules = path.join(resourcesDir, "app.asar.unpacked", "node_modules")
     if (!fs.existsSync(unpackedModules)) return

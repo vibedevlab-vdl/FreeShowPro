@@ -6,7 +6,11 @@
     "description": "FreeShowPro (Vibe Dev Lab) — Broadcast Presentation & Live Production Suite built on open-source FreeShow",
     "homepage": "https://vibedevlab-vdl.github.io/FreeShowPro/",
     "repository": "https://github.com/vibedevlab-vdl/FreeShowPro.git",
-    "author": "Vibe Dev Lab (https://github.com/vibedevlab-vdl) — based on FreeShow by ChurchApps / Kristoffer Vassbø",
+    "author": {
+        "name": "Vibe Dev Lab",
+        "email": "vibedevlab@gmail.com",
+        "url": "https://github.com/vibedevlab-vdl"
+    },
     "license": "GPL-3.0",
     "engines": {
         "node": ">=22.12.0"

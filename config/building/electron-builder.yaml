@@ -66,6 +66,7 @@ msi:
 # Linux (.AppImage, .deb, .rpm — x64)
 
 linux:
+    maintainer: "Vibe Dev Lab <vibedevlab@gmail.com>"
     asarUnpack:
         - "**/node_modules/@julusian/jpeg-turbo/prebuilds/**"
         - "**/node_modules/grandiose/**"

@@ -34,7 +34,7 @@ jobs:
             libudev-dev
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --ignore-scripts
 
       - name: Run 5 FreeShowPro Vitest suites
         run: npm run test:pro
