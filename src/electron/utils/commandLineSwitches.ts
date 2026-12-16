@@ -1,5 +1,6 @@
 // Chromium command-line switches applied before app "ready"
 import { app } from "electron"
+import os from "os"
 import { config } from "../data/store"
 
 function appendEnableFeatures(features: string) {
@@ -8,9 +9,49 @@ function appendEnableFeatures(features: string) {
     app.commandLine.appendSwitch("enable-features", merged)
 }
 
+function appendDisableFeatures(features: string) {
+    const existing = app.commandLine.getSwitchValue("disable-features")
+    const merged = [...new Set([...existing.split(","), ...features.split(",")].filter(Boolean))].join(",")
+    app.commandLine.appendSwitch("disable-features", merged)
+}
+
+function appendJsFlags(flags: string[]) {
+    const existing = app.commandLine.getSwitchValue("js-flags").trim()
+    const parts = existing ? existing.split(/\s+/) : []
+    for (const flag of flags) {
+        const prefix = flag.split("=")[0]
+        if (!parts.some((p) => p === flag || p.startsWith(`${prefix}=`))) parts.push(flag)
+    }
+    if (parts.length) app.commandLine.appendSwitch("js-flags", parts.join(" "))
+}
+
 export function applyCommandLineSwitches() {
     // Prevent Chromium from suspending muted background media in offscreen capture windows
     app.commandLine.appendSwitch("disable-background-media-suspend")
+
+    // Cap Chromium HTTP & media disk caches (100 MB each) to prevent unbounded disk/RAM bloat on long runs
+    app.commandLine.appendSwitch("disk-cache-size", String(100 * 1024 * 1024))
+    app.commandLine.appendSwitch("media-cache-size", String(100 * 1024 * 1024))
+
+    // Disable unused Chromium background services (component updater, domain reliability telemetry, link pings, Chromecast mDNS MediaRouter, Autofill/Translate)
+    app.commandLine.appendSwitch("disable-component-update")
+    app.commandLine.appendSwitch("disable-domain-reliability")
+    app.commandLine.appendSwitch("no-pings")
+    appendDisableFeatures("AutofillServerCommunication,MediaRouter,OptimizationHints,Translate")
+
+    // Expose V8 GC for explicit memory trimming + adaptive renderer heap ceiling scaled to system RAM
+    const totalMemGB = os.totalmem() / (1024 * 1024 * 1024)
+    const maxOldSpaceMB = totalMemGB <= 8 ? 1536 : 2560
+    appendJsFlags(["--expose-gc", `--max-old-space-size=${maxOldSpaceMB}`])
+
+    // Enable hardware GPU rasterization & zero-copy textures when hardware acceleration is active
+    if (config.get("disableHardwareAcceleration") !== true) {
+        app.commandLine.appendSwitch("enable-gpu-rasterization")
+        app.commandLine.appendSwitch("enable-zero-copy")
+        if (process.platform === "darwin" || process.platform === "win32") {
+            appendEnableFeatures("CanvasOopRasterization")
+        }
+    }
 
     if (process.platform === "linux") applyLinuxSwitches()
 }
@@ -42,7 +83,7 @@ function applyLinuxSwitches() {
     }
 
     // Offscreen/background windows on Linux need throttling disabled so paint events keep arriving
-    app.commandLine.appendSwitch("disable-features", "CalculateNativeWinOcclusion")
+    appendDisableFeatures("CalculateNativeWinOcclusion")
     app.commandLine.appendSwitch("disable-renderer-backgrounding")
     app.commandLine.appendSwitch("disable-background-timer-throttling")
     app.commandLine.appendSwitch("disable-backgrounding-occluded-windows")

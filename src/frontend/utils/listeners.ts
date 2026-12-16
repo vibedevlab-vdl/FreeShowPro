@@ -10,18 +10,22 @@ import {
     $,
     actions,
     actionTags,
+    activeAudienceLook,
     activeProject,
     activeScripture,
     activeShow,
     activeTimers,
+    audienceLooks,
     audioChannelsData,
     audioData,
     audioRouting,
+    broadcastMode,
     cachedShowsData,
     categories,
     colorbars,
     customMessageCredits,
     customMetadata,
+    dmxScenes,
     draw,
     drawSettings,
     drawTool,
@@ -67,7 +71,7 @@ import {
 } from "../stores"
 import { hasNewerUpdate } from "./common"
 import { driveConnect } from "./drive"
-import { convertBackgrounds, getFilteredAudioChannels } from "./remoteTalk"
+import { convertBackgrounds, getFilteredAudioChannels, pushProStateToRemote } from "./remoteTalk"
 import { send } from "./request"
 import { arrayToObject, eachConnection, filterObjectArray, sendData, timedout } from "./sendData"
 
@@ -206,6 +210,7 @@ export function storeSubscriber() {
         setTimeout(() => {
             sendData(REMOTE, { channel: "OUT" })
             sendData(REMOTE, { channel: "OUT_DATA" })
+            pushProStateToRemote()
         })
 
         // STAGE
@@ -419,6 +424,12 @@ export function storeSubscriber() {
         // REMOTE
         send(REMOTE, ["RUNNING_ACTIONS"], data)
     })
+
+    // FREESHOW PRO -> RemoteShowPro push sync (zero overhead when no REMOTE clients connected)
+    broadcastMode.subscribe(() => pushProStateToRemote())
+    audienceLooks.subscribe(() => pushProStateToRemote())
+    activeAudienceLook.subscribe(() => pushProStateToRemote())
+    dmxScenes.subscribe(() => pushProStateToRemote())
 
     theme.subscribe(async (currentTheme) => {
         if (await hasNewerUpdate("LISTENER_THEME_REMOTE", 30)) return

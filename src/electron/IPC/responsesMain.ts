@@ -32,6 +32,10 @@ import { OutputHelper } from "../output/OutputHelper"
 import { pptToPdf } from "../output/ppt/pptToPdf"
 import { getPresentationApplications, presentationControl, startSlideshow } from "../output/ppt/presentation"
 import { setWebsiteCapture } from "../output/websiteCapture"
+import { getArtNetStatus, sendArtNetDmx, startArtNetListener, stopArtNetListener } from "../pro/artnetDmx"
+import { broadcastCrdtOps, getCrdtTransportStatus, setCrdtOpsListener, startCrdtTransport, stopCrdtTransport } from "../pro/crdtTransport"
+import { configureFailoverEngine, getFailoverStatus, sendFailoverPacket, setFailoverEventListener } from "../pro/failoverSync"
+import { collectSystemResourceMetrics, trimElectronMemory } from "../pro/resourceOptimizer"
 import { closeServers, startServers, updateServerData } from "../servers"
 import { detectEncoders, setRtmpEncoderSetting } from "../streaming/encoderDetection"
 import { downloadFfmpeg, resolveFfmpegPath } from "../streaming/ffmpegManager"
@@ -303,7 +307,29 @@ export const mainResponses: MainResponses = {
     [Main.AI_GET_STATUS]: (data) => aiGetModelStatus(data),
     [Main.AI_SETUP]: (data) => aiHandleLocalSetup(data),
     [Main.AI_SET_KEY]: (data) => setAiKey(data),
-    [Main.AI_LLM_COMPLETE]: (data) => completeLLM(data)
+    [Main.AI_LLM_COMPLETE]: (data) => completeLLM(data),
+    // FreeShow Pro (Art-Net DMX & Hot-Standby Failover)
+    [Main.PRO_DMX_SEND]: (data) => sendArtNetDmx(data.config, data.channels),
+    [Main.PRO_DMX_LISTEN]: (data) => (data.enabled ? startArtNetListener(data.port || 6454) : (stopArtNetListener(), { listening: false })),
+    [Main.PRO_DMX_STATUS]: () => getArtNetStatus(),
+    [Main.PRO_FAILOVER_CONFIG]: (data) => {
+        setFailoverEventListener((nextStatus) => sendToMain(ToMain.PRO_FAILOVER_EVENT, nextStatus))
+        return configureFailoverEngine(data)
+    },
+    [Main.PRO_FAILOVER_PUSH]: (data) => sendFailoverPacket("snapshot", data.snapshot),
+    [Main.PRO_FAILOVER_STATUS]: () => getFailoverStatus(),
+    [Main.PRO_SYSTEM_METRICS]: () => collectSystemResourceMetrics(),
+    [Main.PRO_TRIM_MEMORY]: (data) => trimElectronMemory(!!data?.clearHttpCache),
+    [Main.PRO_CRDT_START]: (data) => {
+        setCrdtOpsListener((ops, from, peerId) => sendToMain(ToMain.PRO_CRDT_OPS, { ops, from, peerId }))
+        return startCrdtTransport(data || {})
+    },
+    [Main.PRO_CRDT_STOP]: () => {
+        setCrdtOpsListener(null)
+        return stopCrdtTransport()
+    },
+    [Main.PRO_CRDT_BROADCAST]: (data) => broadcastCrdtOps(data?.ops || []),
+    [Main.PRO_CRDT_STATUS]: () => getCrdtTransportStatus()
 }
 
 /// ///////

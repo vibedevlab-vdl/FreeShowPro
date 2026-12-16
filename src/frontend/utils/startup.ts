@@ -14,6 +14,7 @@ import { wait, waitUntilValueIsDefined } from "./common"
 import { getDefaultElements } from "./createData"
 import { setLanguage } from "./language"
 import { storeSubscriber } from "./listeners"
+import { getActivePerformanceProfileSpec, pruneFrontendCaches } from "./performanceGuard"
 import { autoOpenLastUsedProfile, openProfileByName } from "./profile"
 import { receiveOUTPUTasOUTPUT, remoteListen, setupMainReceivers } from "./receivers"
 import { renderSignatureHook } from "./renderSignature"
@@ -60,16 +61,24 @@ export async function startup() {
     window.api.send(STARTUP, { channel: "READY" })
 }
 
+function runWhenIdle(fn: () => void, fallbackMs = 250) {
+    if (typeof window !== "undefined" && typeof (window as any).requestIdleCallback === "function") {
+        ;(window as any).requestIdleCallback(() => fn(), { timeout: Math.max(1500, fallbackMs) })
+    } else {
+        setTimeout(fn, fallbackMs)
+    }
+}
+
 async function startupMain() {
     setLanguage("", true)
     setupMainReceivers()
     initImeGuards()
     getMainData()
 
-    await wait(50)
+    await wait(15)
     getStoredData()
 
-    await waitUntilValueIsDefined(() => get(loaded), 50, 8000)
+    await waitUntilValueIsDefined(() => get(loaded), 25, 8000)
 
     if (startupProfile) openProfileByName(startupProfile)
     else autoOpenLastUsedProfile()
@@ -82,14 +91,11 @@ async function startupMain() {
     const hasProfiles = Object.keys(get(profiles)).filter((a) => a !== "admin").length > 0
     if (!hasProfiles || get(activeProfile) !== null) checkStartupActions()
 
-    startTracking()
-    contentProviderSync(true)
-
-    // custom alert
-    // if (Math.random() < 0.01) {
-    //     alertMessage.set("")
-    //     activePopup.set("alert")
-    // }
+    // Defer analytics & external provider sync slightly so initial UI render completes with zero contention
+    setTimeout(() => {
+        startTracking()
+        contentProviderSync(true)
+    }, 1500)
 
     await wait(2000)
 
@@ -98,15 +104,14 @@ async function startupMain() {
 
     unsavedUpdater()
     windowFocusListener()
-    cameraManager.initializeCameraWarming()
-    syncIcsCalendars()
+    runWhenIdle(() => {
+        cameraManager.initializeCameraWarming()
+        syncIcsCalendars()
+    }, 300)
 
-    // CHECK LISTENERS
-    // console.log(window.api.getListeners())
-
-    // RAM MONITOR (every 10 minutes)
+    // RAM MONITOR & AUTOMATIC SAFE CACHE HYGIENE (at 10s, then every 5 minutes)
     setTimeout(() => checkRamUsage(), 10000)
-    setInterval(() => checkRamUsage(), 600000)
+    setInterval(() => checkRamUsage(), 300000)
 }
 
 // window focus state
@@ -128,6 +133,13 @@ async function checkRamUsage() {
     const ram = await requestMain(Main.CHECK_RAM_USAGE)
     performanceMode = ram?.performanceMode ?? performanceMode
     checkOptimizedMode()
+
+    // Automatic safe background cache hygiene: evicts idle shows/history/thumbnails beyond profile cap
+    // while strictly protecting active show, active project shows, and live outputs
+    const profile = getActivePerformanceProfileSpec()
+    const maxShows = performanceMode ? Math.min(profile.maxCachedShows, 15) : profile.maxCachedShows
+    const maxHistory = performanceMode ? Math.min(profile.maxUndoHistory, 25) : profile.maxUndoHistory
+    pruneFrontendCaches(maxShows, maxHistory)
 }
 
 export function checkOptimizedMode() {
@@ -161,7 +173,7 @@ export async function contentProviderSync(startup = false, remainingOnly = false
 
     // on startup, wait until data is loaded
     if (!Object.keys(get(shows)).length) {
-        await waitUntilValueIsDefined(() => get(loadedState).includes("synced_settings"), 200, 8000) // same await in getStoredData
+        await waitUntilValueIsDefined(() => get(loadedState).includes("synced_settings"), 50, 8000) // same await in getStoredData
         await waitUntilValueIsDefined(() => Object.keys(get(shows)).length, 50, 2000)
     }
 
@@ -224,7 +236,7 @@ function getMainData() {
 async function getStoredData() {
     sendMainMultiple([Main.SYNCED_SETTINGS, Main.STAGE, Main.PROJECTS, Main.OVERLAYS, Main.TEMPLATES, Main.EVENTS, Main.MEDIA, Main.THEMES, Main.DRIVE_API_KEY, Main.HISTORY, Main.CACHE, Main.USAGE])
 
-    await waitUntilValueIsDefined(() => get(loadedState).includes("synced_settings"), 200, 8000)
+    await waitUntilValueIsDefined(() => get(loadedState).includes("synced_settings"), 25, 8000)
     sendMain(Main.SETTINGS)
 
     // LOAD SHOWS FROM FOLDER
@@ -237,8 +249,8 @@ async function startupOutput() {
     setLanguage() // this is only needed for the context menu (and stage display)
     receive(OUTPUT, receiveOUTPUTasOUTPUT)
 
-    // wait a bit on slow computers
-    await wait(200)
+    // brief settle wait for output window initialization (faster than stock 200ms)
+    await wait(50)
 
     send(OUTPUT, ["REQUEST_DATA_MAIN"])
 }

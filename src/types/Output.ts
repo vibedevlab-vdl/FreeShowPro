@@ -1,3 +1,4 @@
+import type { OutMask, OutMessage, OutputColorGrade, QuadWarpConfig } from "./ProFeatures"
 import type { Cropping, Resolution } from "./Settings"
 import type { OutBackground, OutScene, OutSlide, OutTransition } from "./Show"
 
@@ -17,6 +18,8 @@ export interface Output {
     boundsLocked?: boolean
     cropping?: Cropping
     blending?: { left: number; right: number; rotate: number; opacity: number; centered: boolean; offset: number }
+    quadWarp?: QuadWarpConfig
+    colorGrade?: OutputColorGrade
     screen: string | null
     alwaysOnTop?: boolean
     transparent?: boolean
@@ -79,8 +82,12 @@ export interface OutData {
     refresh?: number
     background?: null | OutBackground
     slide?: null | OutSlide
+    announcement?: null | OutSlide
+    props?: string[]
     effects?: string[]
     overlays?: string[]
+    message?: null | OutMessage
+    mask?: null | OutMask
     transition?: null | OutTransition
     scene?: null | OutScene
 }

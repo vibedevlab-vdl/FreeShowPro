@@ -15,10 +15,12 @@ import { sendMain } from "../IPC/main"
 import {
     actionTags,
     actions,
+    activeAudienceLook,
     activePopup,
     activeProject,
     ai,
     alertUpdates,
+    audienceLooks,
     audioChannelsData,
     audioEffectPresets,
     audioEffects,
@@ -57,6 +59,7 @@ import {
     loaded,
     loadedState,
     lockedOverlays,
+    maskPresets,
     activeScenes,
     maxConnections,
     mediaFolders,
@@ -98,7 +101,8 @@ import {
     variableTags,
     variables,
     version,
-    videoMarkers
+    videoMarkers,
+    volunteerSafeMode
 } from "./../stores"
 import { checkForUpdates } from "./checkForUpdates"
 import { isMainWindow, startAutosave } from "./common"
@@ -482,5 +486,9 @@ const updateList: { [key in SaveListSettings | SaveListSyncedSettings]: any } = 
     effects: (a: any) => effects.set(a),
     deletedDefaults: (a: any) => deletedDefaults.set({ ...get(deletedDefaults), ...a }),
     audioRouting: (v: any) => initAudioRouting(v),
-    ai: (a: any) => ai.set(a)
+    ai: (a: any) => ai.set(a),
+    audienceLooks: (v: any) => audienceLooks.set(v || {}),
+    activeAudienceLook: (v: any) => activeAudienceLook.set(v || ""),
+    maskPresets: (v: any) => maskPresets.set(v || {}),
+    volunteerSafeMode: (v: any) => volunteerSafeMode.set({ enabled: false, allowEdit: false, allowSettings: false, allowDelete: false, allowLooks: true, ...(v || {}) })
 }

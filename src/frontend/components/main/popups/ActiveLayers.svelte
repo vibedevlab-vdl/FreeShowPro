@@ -9,7 +9,7 @@
     // TODO: seperate for Overlays/Effects "under slide"?
 
     // , "!metadata"
-    const canonicalOrder = ["background", "!standalone", "slide", "overlays", "!effects"]
+    const canonicalOrder = ["background", "!standalone", "slide", "!announcement", "!props", "overlays", "!effects", "!message", "!mask"]
 
     let activeLayers: string[] = Array.isArray($popupData.active) ? clone($popupData.active) : clone(defaultLayers)
 
@@ -40,7 +40,19 @@
 </script>
 
 <div class="toggles">
-    <!-- Overlays + Effects -->
+    <!-- Mask & Messages (Top Broadcast Layers) -->
+    <div class="layer-group">
+        <MaterialButton class="main-toggle" variant="outlined" icon="cropping" showHighlight isActive={!activeLayers.includes("!mask")} on:click={() => toggleLayer("!mask")}>
+            Mask Layer
+        </MaterialButton>
+        <div class="sub-toggles">
+            <MaterialButton variant="outlined" icon="message" iconSize={0.9} showHighlight isActive={!activeLayers.includes("!message")} on:click={() => toggleLayer("!message")}>
+                Messages
+            </MaterialButton>
+        </div>
+    </div>
+
+    <!-- Overlays + Effects + Props -->
     <div class="layer-group">
         <MaterialButton class="main-toggle" variant="outlined" icon="overlays" showHighlight isActive={activeLayers.includes("overlays")} on:click={() => toggleLayer("overlays")}>
             {translateText("preview.overlays")}
@@ -50,28 +62,23 @@
             <MaterialButton variant="outlined" icon="effects" iconSize={0.9} showHighlight isActive={!activeLayers.includes("!effects")} on:click={() => toggleLayer("!effects")}>
                 {translateText("tabs.effects")}
             </MaterialButton>
+            <MaterialButton variant="outlined" icon="star" iconSize={0.9} showHighlight isActive={!activeLayers.includes("!props")} on:click={() => toggleLayer("!props")}>
+                Props
+            </MaterialButton>
         </div>
     </div>
 
-    <!-- Slide + Metadata -->
+    <!-- Slide + Announcements -->
     <div class="layer-group">
         <MaterialButton class="main-toggle" variant="outlined" icon="slide" showHighlight isActive={activeLayers.includes("slide")} on:click={() => toggleLayer("slide")}>
             {translateText("preview.slide")}
         </MaterialButton>
 
-        <!-- <div class="sub-toggles">
-            <MaterialButton
-                variant="outlined"
-                icon="info"
-                iconSize={0.9}
-                showHighlight
-                disabled={!activeLayers.includes("slide")}
-                isActive={activeLayers.includes("slide") && !activeLayers.includes("!metadata")}
-                on:click={() => toggleLayer("!metadata")}
-            >
-                {translateText("tools.metadata")}
+        <div class="sub-toggles">
+            <MaterialButton variant="outlined" icon="info" iconSize={0.9} showHighlight isActive={!activeLayers.includes("!announcement")} on:click={() => toggleLayer("!announcement")}>
+                Announcements
             </MaterialButton>
-        </div> -->
+        </div>
     </div>
 
     <!-- Background (+ Backdrop/Standalone when off) -->

@@ -13,12 +13,46 @@ import { updateOut } from "../components/helpers/showActions"
 import { _show } from "../components/helpers/shows"
 import { clearAll } from "../components/output/clear"
 import { REMOTE } from "./../../types/Channels"
-import { actions, actionTags, activePage, activeProject, activeShow, activeTimers, audioChannelsData, audioRouting, categories, connections, dictionary, folders, language, openedFolders, outLocked, outputs, overlayCategories, overlays, playerVideos, projects, runningActions, scriptures, serverData, shows, showsCache, sortedShowsList, styles, templateCategories, templates, theme, themes, timers, variables, variableTags } from "./../stores"
+import { Main } from "../../types/IPC/Main"
+import { sendMain } from "../IPC/main"
+import { actions, actionTags, activeAudienceLook, activePage, activeProject, activeShow, activeTimers, artnetConfig, audienceLooks, audioChannelsData, audioRouting, broadcastMode, categories, connections, dictionary, dmxScenes, folders, language, openedFolders, outLocked, outputs, overlayCategories, overlays, playerVideos, projects, runningActions, scriptures, serverData, shows, showsCache, sortedShowsList, styles, templateCategories, templates, theme, themes, timers, variables, variableTags } from "./../stores"
 import { lastClickTime } from "./common"
 import { translateText } from "./language"
+import { applyAudienceLook, clearAnnouncementSlide, clearLiveMessage, clearOutputMask, clearProps, ensureAudienceLooks, setLiveMessage, takePreviewToProgram, toggleBroadcastMode } from "./proFeatures"
+import { buildRemoteProState, parseRemoteProAction, shouldPushProStateToRemote } from "./remoteProProtocol"
 import { send } from "./request"
 import { formatSearch, showSearch } from "./search"
 import { sendData, setConnectedState } from "./sendData"
+
+export function getCurrentRemoteProState() {
+    ensureAudienceLooks()
+    return buildRemoteProState({
+        broadcastMode: get(broadcastMode),
+        audienceLooks: get(audienceLooks),
+        activeAudienceLook: get(activeAudienceLook),
+        outputs: get(outputs),
+        dmxScenes: get(dmxScenes)
+    })
+}
+
+let lastPushedProStateJson = ""
+export function pushProStateToRemote(targetId: string | null = null, force = false) {
+    if (!targetId && !shouldPushProStateToRemote(get(connections).REMOTE)) return
+
+    const state = getCurrentRemoteProState()
+    if (!targetId && !force) {
+        let serialized = ""
+        try {
+            serialized = JSON.stringify(state)
+        } catch {
+            serialized = ""
+        }
+        if (serialized && serialized === lastPushedProStateJson) return
+        lastPushedProStateJson = serialized
+    }
+
+    window.api.send(REMOTE, { id: targetId, channel: "PRO_STATE", data: state })
+}
 
 export function getFilteredAudioChannels() {
     const rawRouting = get(audioRouting) || { channels: [{ id: "main", name: translateText("audio.main") }], connections: [] }
@@ -359,6 +393,57 @@ export const receiveREMOTE: any = {
             audioChannelsData: get(audioChannelsData)
         }
         return msg
+    },
+    GET_PRO_STATE: (msg: any) => {
+        msg.data = getCurrentRemoteProState()
+        return msg
+    },
+    PRO_ACTION: (msg: any) => {
+        const parsed = parseRemoteProAction(msg.data?.action, msg.data?.payload)
+        if (!parsed) return
+
+        switch (parsed.action) {
+            case "toggle_broadcast_mode":
+                toggleBroadcastMode(parsed.enabled)
+                break
+            case "broadcast_take_cut":
+                takePreviewToProgram("cut")
+                break
+            case "broadcast_take_auto":
+                takePreviewToProgram("auto")
+                break
+            case "apply_audience_look":
+                applyAudienceLook(parsed.id)
+                break
+            case "set_live_message":
+                setLiveMessage({ text: parsed.text, position: parsed.position, ticker: parsed.ticker })
+                break
+            case "clear_live_message":
+                clearLiveMessage()
+                break
+            case "clear_props":
+                clearProps()
+                break
+            case "clear_output_mask":
+                clearOutputMask()
+                break
+            case "clear_announcement":
+                clearAnnouncementSlide()
+                break
+            case "clear_all":
+                clearAll()
+                break
+            case "send_dmx_scene": {
+                const scene = get(dmxScenes)[parsed.id]
+                if (scene) {
+                    sendMain(Main.PRO_DMX_SEND, { config: { ...get(artnetConfig), universe: scene.universe }, channels: scene.channels })
+                }
+                break
+            }
+        }
+
+        pushProStateToRemote(null, true)
+        return { id: msg.id, channel: "PRO_STATE", data: getCurrentRemoteProState() }
     }
 }
 
@@ -407,6 +492,7 @@ export async function initializeRemote(id: string) {
     send(REMOTE, ["CATEGORIES"], get(categories))
     send(REMOTE, ["AUDIO_ROUTING"], getFilteredAudioChannels())
     send(REMOTE, ["AUDIO_CHANNELS_DATA"], get(audioChannelsData))
+    pushProStateToRemote(id, true)
 }
 
 function sendThemeToRemote() {

@@ -3,6 +3,14 @@ import { get } from "svelte/store"
 import type { Popups } from "../../types/Main"
 import AiChat from "../ai/components/floating/AiChat.svelte"
 import AiModelManager from "../ai/components/popups/AiModelManager.svelte"
+import AudienceLooks from "../components/main/popups/AudienceLooks.svelte"
+import LiveLayersHub from "../components/main/popups/LiveLayersHub.svelte"
+import PreShowFlightCheck from "../components/main/popups/PreShowFlightCheck.svelte"
+import ProCopilotHub from "../components/main/popups/ProCopilotHub.svelte"
+import ProjectionMapping from "../components/main/popups/ProjectionMapping.svelte"
+import ReflowEditor from "../components/main/popups/ReflowEditor.svelte"
+import ShowControlPro from "../components/main/popups/ShowControlPro.svelte"
+import VolunteerSafeMode from "../components/main/popups/VolunteerSafeMode.svelte"
 import About from "../components/main/popups/About.svelte"
 import Action from "../components/main/popups/Action.svelte"
 import ActionHistory from "../components/main/popups/ActionHistory.svelte"
@@ -71,6 +79,7 @@ import NowPlaying from "../components/main/popups/NowPlaying.svelte"
 import OutputSelector from "../components/main/popups/OutputSelector.svelte"
 import OutputSetup from "../components/main/popups/OutputSetup.svelte"
 import PcoServicePicker from "../components/main/popups/PcoServicePicker.svelte"
+import PerformanceMonitor from "../components/main/popups/PerformanceMonitor.svelte"
 import RegexManager from "../components/main/popups/RegexManager.svelte"
 import Rename from "../components/main/popups/Rename.svelte"
 import ResetAll from "../components/main/popups/ResetAll.svelte"
@@ -189,7 +198,16 @@ export const popups: { [key in Popups]: ComponentType } = {
     sync_folders: SyncFolders,
     node_options: NodeOptions,
     ai_model_manager: AiModelManager,
-    ai_chat: AiChat
+    ai_chat: AiChat,
+    audience_looks: AudienceLooks,
+    live_layers: LiveLayersHub,
+    flight_check: PreShowFlightCheck,
+    volunteer_mode: VolunteerSafeMode,
+    reflow_editor: ReflowEditor,
+    projection_mapping: ProjectionMapping,
+    show_control_pro: ShowControlPro,
+    pro_copilot: ProCopilotHub,
+    performance_monitor: PerformanceMonitor
 }
 
 export function waitForPopupData(popupId: Popups): Promise<any> {

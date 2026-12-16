@@ -28,7 +28,9 @@ export function clearAll(button = false) {
     const keepLastSlide = get(focusMode)
     clearBackground()
     clearSlide(!keepLastSlide)
+    clearAnnouncement()
     clearOverlays()
+    clearMessage()
     clearAudio("", { clearPlaylist: true, commonClear: true })
     clearTimers()
 }
@@ -198,4 +200,32 @@ export function clearScene(specificOutputId = "") {
     })
 
     customActionActivation("scene_cleared")
+}
+
+export function clearAnnouncement(specificOutputId = "") {
+    const outputIds = specificOutputId ? [specificOutputId] : getAllActiveOutputIds()
+    outputIds.forEach((outputId) => {
+        setOutput("announcement", null, false, outputId)
+    })
+}
+
+export function clearPropsLayer(specificOutputId = "") {
+    const outputIds = specificOutputId ? [specificOutputId] : getAllActiveOutputIds()
+    outputIds.forEach((outputId) => {
+        setOutput("props", [], false, outputId)
+    })
+}
+
+export function clearMessage(specificOutputId = "") {
+    const outputIds = specificOutputId ? [specificOutputId] : getAllActiveOutputIds()
+    outputIds.forEach((outputId) => {
+        setOutput("message", null, false, outputId)
+    })
+}
+
+export function clearMaskLayer(specificOutputId = "") {
+    const outputIds = specificOutputId ? [specificOutputId] : getAllActiveOutputIds()
+    outputIds.forEach((outputId) => {
+        setOutput("mask", null, false, outputId)
+    })
 }

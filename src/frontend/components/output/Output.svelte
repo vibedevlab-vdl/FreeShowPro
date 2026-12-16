@@ -10,6 +10,7 @@
     import type { AnimationData, Item, LayoutRef, OutBackground, OutScene, OutSlide, Slide, SlideData, Template, Overlays as TOverlays, Transition } from "../../../types/Show"
     import { allOutputs, colorbars, currentWindow, drawSettings, drawTool, effects, media, outputs, overlays, showsCache, styles, templates, transitionData } from "../../stores"
     import { wait } from "../../utils/common"
+    import { fastStringHash, shallowStringArrayEqual } from "../../utils/performanceGuard"
     import { custom } from "../../utils/transitions"
     import Draw from "../draw/Draw.svelte"
     import { clone } from "../helpers/array"
@@ -19,7 +20,10 @@
     import Zoomed from "../slide/Zoomed.svelte"
     import { updateAnimation } from "./animation"
     import EffectOutput from "./effects/EffectOutput.svelte"
+    import AnnouncementLayer from "./layers/AnnouncementLayer.svelte"
     import Background from "./layers/Background.svelte"
+    import MaskLayer from "./layers/MaskLayer.svelte"
+    import MessageLayer from "./layers/MessageLayer.svelte"
     import Overlay from "./layers/Overlay.svelte"
     import Overlays from "./layers/Overlays.svelte"
     import PdfOutput from "./layers/PdfOutput.svelte"
@@ -43,9 +47,11 @@
     // output styling
     $: currentStyling = getCurrentStyle($styles, styleId)
     let currentStyle: Styles = { name: "" }
+    let cachedStyleRef: any = null
     let cachedStyleStr = ""
-    // don't refresh content unless it changes
-    $: {
+    // don't refresh content unless it changes (fast ref short-circuit avoids JSON.stringify)
+    $: if (currentStyling !== cachedStyleRef) {
+        cachedStyleRef = currentStyling
         const newStr = JSON.stringify(currentStyling)
         if (newStr !== cachedStyleStr) {
             cachedStyleStr = newStr
@@ -63,6 +69,13 @@
     let clonedOverlays: TOverlays | null = null
     let scene: OutScene | null = null
 
+    // overlays & props state initialized before updateOutData to prevent TDZ / iterable errors
+    let overlayIds: string[] = []
+    let propIds: string[] = []
+    let storedOverlayIds = ""
+    let storedOverlaysHash = ""
+    let cachedOverlaysRef: any = null
+
     let effectsIds: string[] = []
     $: allEffects = $effects
     $: outputtedEffectIds = sceneHideLayers ? [] : effectsIds || []
@@ -72,46 +85,56 @@
 
     // don't update when layer content changes, only when refreshing or adding/removing layer
     // currentOutput is set to refresh state when changed in preview
-    let cachedLayersStr = ""
     $: if (currentOutput) {
-        const newLayersStr = JSON.stringify(currentStyle.layers || defaultLayers)
-        if (newLayersStr !== cachedLayersStr) {
-            cachedLayersStr = newLayersStr
-            layers = clone(Array.isArray(currentStyle.layers) ? currentStyle.layers : defaultLayers)
-            if (!Array.isArray(layers)) layers = []
+        const nextLayers = Array.isArray(currentStyle.layers) ? currentStyle.layers : defaultLayers
+        if (!shallowStringArrayEqual(layers, nextLayers)) {
+            layers = [...nextLayers]
         }
     }
+    let cachedOutRef: any = null
     let cachedOutStr = ""
     $: {
-        const newOutStr = JSON.stringify(outOverride || currentOutput?.out || {})
-        if (newOutStr !== cachedOutStr) {
-            cachedOutStr = newOutStr
-            out = clone(outOverride || currentOutput?.out || {})
+        const rawOut = outOverride || currentOutput?.out || null
+        if (rawOut !== cachedOutRef) {
+            cachedOutRef = rawOut
+            const newOutStr = JSON.stringify(rawOut || {})
+            if (newOutStr !== cachedOutStr) {
+                cachedOutStr = newOutStr
+                out = clone(rawOut || {})
+            }
         }
     }
 
+    let cachedSlideRef: any = undefined
     let cachedSlideStr = ""
     $: {
-        const newSlideStr = JSON.stringify(out.slide || null)
-        if (newSlideStr !== cachedSlideStr) {
-            cachedSlideStr = newSlideStr
-            updateOutData("slide")
+        const rawSlide = out.slide || null
+        if (rawSlide !== cachedSlideRef) {
+            cachedSlideRef = rawSlide
+            const newSlideStr = JSON.stringify(rawSlide)
+            if (newSlideStr !== cachedSlideStr) {
+                cachedSlideStr = newSlideStr
+                updateOutData("slide")
+            }
         }
     }
+    let cachedBgRef: any = undefined
     let cachedBgStr = ""
     $: {
-        const newBgStr = JSON.stringify(out.background || null)
-        if (newBgStr !== cachedBgStr) {
-            cachedBgStr = newBgStr
-            updateOutData("background")
+        const rawBg = out.background || null
+        if (rawBg !== cachedBgRef) {
+            cachedBgRef = rawBg
+            const newBgStr = JSON.stringify(rawBg)
+            if (newBgStr !== cachedBgStr) {
+                cachedBgStr = newBgStr
+                updateOutData("background")
+            }
         }
     }
-    let cachedEffectsStr = ""
     $: {
-        const newEffectsStr = JSON.stringify(out.effects || [])
-        if (newEffectsStr !== cachedEffectsStr) {
-            cachedEffectsStr = newEffectsStr
-            effectsIds = clone(out.effects || [])
+        const nextEffects = Array.isArray(out.effects) ? out.effects : []
+        if (!shallowStringArrayEqual(effectsIds, nextEffects)) {
+            effectsIds = [...nextEffects]
         }
     }
 
@@ -147,10 +170,13 @@
         }
         if (!type || type === "background") background = clone(out.background || null)
         if (!type || type === "overlays") {
-            storedOverlayIds = JSON.stringify(overlayIds)
-            if (forceUpdate || JSON.stringify($overlays) !== storedOverlays) {
+            storedOverlayIds = (overlayIds || []).join("\x1f") + "\x1e" + (propIds || []).join("\x1f")
+            if (!forceUpdate && $overlays === cachedOverlaysRef && clonedOverlays !== null) return
+            cachedOverlaysRef = $overlays
+            const nextOverlaysHash = fastStringHash(JSON.stringify($overlays || {}))
+            if (forceUpdate || nextOverlaysHash !== storedOverlaysHash || clonedOverlays === null) {
                 clonedOverlays = clone($overlays)
-                storedOverlays = JSON.stringify($overlays)
+                storedOverlaysHash = nextOverlaysHash
             }
         }
     }
@@ -163,13 +189,15 @@
     $: sceneOverlays = (scene?.overlays || []).filter((id) => !sceneHiddenOverlays.includes(id))
     $: sceneHideLayers = styleIdOverride ? false : scene !== null && !sceneStyleId
 
-    // overlays
-    $: outputtedOverlayIds = sceneHideLayers ? [] : out.overlays || []
-    $: overlayIds = [...new Set([...sceneOverlays, ...(layers.includes("overlays") ? outputtedOverlayIds : [])])]
-    let storedOverlayIds = ""
-    let storedOverlays = ""
+    // overlays & props (8-layer ProPresenter+ stack)
+    $: outputtedOverlayIds = sceneHideLayers ? [] : Array.isArray(out.overlays) ? out.overlays : []
+    $: overlayIds = [...new Set([...(sceneOverlays || []), ...(layers?.includes("overlays") ? outputtedOverlayIds : [])])]
+    $: propIds = sceneHideLayers || layers?.includes("!props") ? [] : Array.isArray(out.props) ? out.props : []
+    $: activeAnnouncement = sceneHideLayers || layers?.includes("!announcement") ? null : out.announcement || null
+    $: activeMessage = sceneHideLayers || layers?.includes("!message") ? null : out.message || null
+    $: activeMask = layers?.includes("!mask") ? null : out.mask || null
     $: {
-        const newOverlayIdsStr = JSON.stringify(overlayIds)
+        const newOverlayIdsStr = (overlayIds || []).join("\x1f") + "\x1e" + (propIds || []).join("\x1f")
         if (newOverlayIdsStr !== storedOverlayIds) updateOutData("overlays")
     }
     $: outOverlays = overlayIds.filter((id) => !clonedOverlays?.[id]?.placeUnderSlide)
@@ -179,6 +207,7 @@
     let currentLayout: LayoutRef[] = []
     let slideData: SlideData | null = null
     let currentSlide: Slide | null = null
+    let cachedSlideFormatHash = ""
 
     $: updateSlideData(slide, outputId, currentStyle)
     function updateSlideData(slide, _outputChanged, _styleChanged) {
@@ -186,17 +215,20 @@
             currentLayout = []
             slideData = null
             currentSlide = null
+            cachedSlideFormatHash = ""
             return
         }
 
         currentLayout = clone(_show(slide.id).layouts([slide.layout]).ref()[0] || [])
         slideData = currentLayout[slide?.index]?.data || null
 
-        // don't refresh content unless it changes
+        // don't refresh content unless it changes (hash formatted slide once instead of re-stringifying currentSlide each call)
         let newCurrentSlide = getCurrentSlide()
-        const newSlideFormatStr = JSON.stringify(formatSlide(newCurrentSlide))
-        const curSlideStr = JSON.stringify(currentSlide)
-        if (newSlideFormatStr !== curSlideStr) currentSlide = newCurrentSlide
+        const newSlideFormatHash = fastStringHash(JSON.stringify(formatSlide(newCurrentSlide)))
+        if (newSlideFormatHash !== cachedSlideFormatHash) {
+            cachedSlideFormatHash = newSlideFormatHash
+            currentSlide = newCurrentSlide
+        }
 
         function getCurrentSlide() {
             if (!slide && !outputId) return null
@@ -250,20 +282,35 @@
     // metadata
     $: metadataItems = getMetadata($showsCache[(slide as any)?.id || ""], currentStyle, slide, $templates)
     let currentMetadataItems: Item[] = []
-    let cachedMetadataStr = ""
+    let cachedMetadataRef: any = null
+    let cachedMetadataHash = ""
     let isMetadataClearing = false
+    let metadataTimeout: NodeJS.Timeout | null = null
     $: if (metadataItems !== null) {
         isMetadataClearing = false
-        const newMetaStr = JSON.stringify(metadataItems)
-        if (newMetaStr !== cachedMetadataStr) {
-            cachedMetadataStr = newMetaStr
-            currentMetadataItems = clone(metadataItems)
+        if (metadataTimeout) {
+            clearTimeout(metadataTimeout)
+            metadataTimeout = null
+        }
+        if (metadataItems.length === 0 && currentMetadataItems.length === 0) {
+            cachedMetadataRef = metadataItems
+            cachedMetadataHash = ""
+        } else if (metadataItems !== cachedMetadataRef) {
+            cachedMetadataRef = metadataItems
+            const newMetaHash = fastStringHash(JSON.stringify(metadataItems))
+            if (newMetaHash !== cachedMetadataHash) {
+                cachedMetadataHash = newMetaHash
+                currentMetadataItems = clone(metadataItems)
+            }
         }
     } else {
         isMetadataClearing = true
-        setTimeout(() => {
+        if (metadataTimeout) clearTimeout(metadataTimeout)
+        metadataTimeout = setTimeout(() => {
+            metadataTimeout = null
             currentMetadataItems = []
-            cachedMetadataStr = ""
+            cachedMetadataRef = null
+            cachedMetadataHash = ""
         })
     }
 
@@ -273,10 +320,15 @@
     $: slideAnimation = slideData?.actions?.animate || null
 
     $: if (slide) stopAnimation()
+    let layerSwitchRaf1 = 0
+    let layerSwitchRaf2 = 0
     onDestroy(() => {
         stopAnimation()
         if (linesTimeout) clearTimeout(linesTimeout)
         if (slideTimeout) clearTimeout(slideTimeout)
+        if (metadataTimeout) clearTimeout(metadataTimeout)
+        if (layerSwitchRaf1) cancelAnimationFrame(layerSwitchRaf1)
+        if (layerSwitchRaf2) cancelAnimationFrame(layerSwitchRaf2)
     })
     function stopAnimation() {
         animationData = {}
@@ -340,7 +392,15 @@
     $: if (layerUnder !== lastLayerUnder) {
         lastLayerUnder = layerUnder
         layerSwitching = true
-        requestAnimationFrame(() => requestAnimationFrame(() => (layerSwitching = false)))
+        if (layerSwitchRaf1) cancelAnimationFrame(layerSwitchRaf1)
+        if (layerSwitchRaf2) cancelAnimationFrame(layerSwitchRaf2)
+        layerSwitchRaf1 = requestAnimationFrame(() => {
+            layerSwitchRaf1 = 0
+            layerSwitchRaf2 = requestAnimationFrame(() => {
+                layerSwitchRaf2 = 0
+                layerSwitching = false
+            })
+        })
     }
     // the capture worker fills around a media layer with this color
     $: if (!mirror && outputId && $mediaFill[outputId] !== opaqueBackground) mediaFill.update((a) => ({ ...a, [outputId]: opaqueBackground }))
@@ -457,6 +517,16 @@
         <!-- {/if} -->
     {/if}
 
+    <!-- announcement layer (independent presentation channel) -->
+    {#if activeAnnouncement}
+        <AnnouncementLayer {outputId} announcement={activeAnnouncement} {currentStyle} {ratio} {mirror} {preview} transition={actualTextTransition} styleIdOverride={styleIdOverride || sceneStyleId} />
+    {/if}
+
+    <!-- props layer (persistent pinned overlays) -->
+    {#if propIds?.length && clonedOverlays}
+        <Overlays {outputId} overlays={clonedOverlays} activeOverlays={propIds} transition={transitions.overlay} {mirror} {preview} styleIdOverride={styleIdOverride || sceneStyleId} />
+    {/if}
+
     <!-- effects -->
     {#if effectsOverSlide && !layers.includes("!effects")}
         <EffectOutput ids={effectsOverSlide} transition={transitions.overlay} {mirror} />
@@ -466,6 +536,16 @@
     <!-- outOverlays?.length -->
     {#if overlaysActive}
         <Overlays {outputId} overlays={clonedOverlays} activeOverlays={outOverlays} transition={transitions.overlay} {mirror} {preview} styleIdOverride={styleIdOverride || sceneStyleId} />
+    {/if}
+
+    <!-- messages layer (dynamic alerts / tickers) -->
+    {#if activeMessage}
+        <MessageLayer message={activeMessage} {mirror} />
+    {/if}
+
+    <!-- mask layer (top-most geometric/alpha mask) -->
+    {#if activeMask}
+        <MaskLayer mask={activeMask} />
     {/if}
 
     <!-- !layers.includes("!metadata") -->

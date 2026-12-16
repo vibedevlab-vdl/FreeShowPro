@@ -9,6 +9,7 @@ import type { BibleCategories } from "../../../types/Tabs"
 import { clone } from "../../common/util/helpers"
 import { __update, DeepKey, DeepNested, Inferred, Nested } from "../../common/util/stores"
 import type { Project, ProjectShowRef } from "./../../../types/Projects"
+import { DEFAULT_REMOTE_PRO_STATE, type RemoteProState } from "../../../frontend/utils/remoteProProtocol"
 import { DEFAULT_DICTIONARY } from "./dictionary"
 
 export let dictionary: Writable<Dictionary> = writable(clone(DEFAULT_DICTIONARY))
@@ -118,6 +119,8 @@ export let mixer: Writable<any> = writable(null)
 export let audioRouting: Writable<AudioRoutingConfig | null> = writable(null)
 export let audioChannelsData: Writable<{ [key: string]: AudioChannelData }> = writable({})
 
+export let proState: Writable<RemoteProState> = writable(clone(DEFAULT_REMOTE_PRO_STATE))
+
 /////
 
 export const _ = {
@@ -188,7 +191,8 @@ export const _ = {
     activeActionTagFilter,
     activeVariableTagFilter,
     activeTimerTagFilter,
-    functionsSubTab
+    functionsSubTab,
+    proState
 }
 
 /////

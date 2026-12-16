@@ -31,7 +31,8 @@ export const DEFAULT_DICTIONARY = {
         functions: "Functions",
         actions: "Actions",
         timers: "Timers",
-        variables: "Variables"
+        variables: "Variables",
+        pro: "Pro"
     },
     guide_title: {
         categories: "Categories"
@@ -94,6 +95,8 @@ export const DEFAULT_DICTIONARY = {
         groups: "Groups"
     },
     remote: {
+        title: "RemoteShowPro",
+        pro: "Pro",
         projects: "Projects",
         project: "Project",
         shows: "Shows",

@@ -14,6 +14,7 @@ import type { Draw, DrawLine, DrawSettings, DrawTools } from "../types/Draw"
 import type { Effects } from "../types/Effects"
 import type { History, HistoryNew } from "../types/History"
 import type { ActiveEdit, Clipboard, Interaction, Media, MediaOptions, NumberObject, OS, Popups, Profiles, Selected, SlidesOptions, Variable } from "../types/Main"
+import type { ArtNetConfig, AudienceLooks, BroadcastPreviewState, DmxScene, FailoverConfig, MaskPreset, TextAnimationConfig, VolunteerModeConfig } from "../types/ProFeatures"
 import type { Folders, Projects, ShowRef } from "../types/Projects"
 import type { Dictionary, Styles, Themes } from "../types/Settings"
 import type { Action, CustomFont, Emitter, ID, Overlays, Scene, ShowGroups, ShowList, Shows, ShowType, SlideTimer, Tag, Templates, Timer, Transition, TrimmedShows } from "../types/Show"
@@ -420,6 +421,70 @@ export const driveData: Writable<any> = writable({ mainFolderId: null, disabled:
 
 // AI
 export const ai: Writable<AiSettings> = writable({}) // {}
+
+// FREESHOW PRO (ProPresenter+ Core)
+export const audienceLooks: Writable<AudienceLooks> = writable({})
+export const activeAudienceLook: Writable<string> = writable("")
+export const maskPresets: Writable<{ [id: string]: MaskPreset }> = writable({})
+export const volunteerSafeMode: Writable<VolunteerModeConfig> = writable({
+    enabled: false,
+    allowEdit: false,
+    allowSettings: false,
+    allowDelete: false,
+    allowLooks: true
+})
+export const broadcastMode: Writable<BroadcastPreviewState> = writable({
+    enabled: false,
+    stagedSlide: null,
+    stagedBackground: null,
+    transitionType: "fade",
+    transitionDuration: 500,
+    tBar: 0
+})
+export const showTextAnimation: Writable<TextAnimationConfig> = writable({
+    mode: "none",
+    effect: "fade_up",
+    staggerMs: 45,
+    durationMs: 420
+})
+export const artnetConfig: Writable<ArtNetConfig> = writable({
+    targetIp: "255.255.255.255",
+    port: 6454,
+    universe: 0,
+    listenEnabled: false
+})
+export const dmxScenes: Writable<{ [id: string]: DmxScene }> = writable({
+    dmx_worship: { id: "dmx_worship", name: "Worship Warm Amber", universe: 0, channels: { 1: 255, 2: 180, 3: 60, 4: 220 }, color: "#f59e0b" },
+    dmx_sermon: { id: "dmx_sermon", name: "Sermon Stage White", universe: 0, channels: { 1: 255, 2: 245, 3: 230, 4: 255 }, color: "#3b82f6" },
+    dmx_blackout: { id: "dmx_blackout", name: "Stage Blackout", universe: 0, channels: { 1: 0, 2: 0, 3: 0, 4: 0 }, color: "#64748b" }
+})
+export const failoverConfig: Writable<FailoverConfig> = writable({
+    role: "off",
+    port: 5525,
+    targetHost: "255.255.255.255",
+    heartbeatMs: 500,
+    timeoutMs: 2000,
+    autoTakeover: true
+})
+export const liveCopilotSettings: Writable<{
+    lyricsFollowEnabled: boolean
+    autoAdvance: boolean
+    confidenceThreshold: number
+    cooldownMs: number
+    liveCaptionEnabled: boolean
+    captionMaxCharsPerLine: number
+    captionMaxLines: number
+    captionPosition: "top" | "bottom" | "center"
+}> = writable({
+    lyricsFollowEnabled: false,
+    autoAdvance: false,
+    confidenceThreshold: 65,
+    cooldownMs: 1800,
+    liveCaptionEnabled: false,
+    captionMaxCharsPerLine: 52,
+    captionMaxLines: 2,
+    captionPosition: "bottom"
+})
 
 // ----- STORES LIST -----
 

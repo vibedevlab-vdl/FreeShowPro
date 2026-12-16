@@ -9,7 +9,7 @@
     import { getActiveOutputs, getOutputContent, isOutCleared } from "../../helpers/output"
     import T from "../../helpers/T.svelte"
     import MaterialButton from "../../inputs/MaterialButton.svelte"
-    import { clearAll, clearBackground, clearOverlays, clearScene, clearSlide, clearTimers, restoreOutput } from "../clear"
+    import { clearAll, clearAnnouncement, clearBackground, clearMaskLayer, clearMessage, clearOverlays, clearPropsLayer, clearScene, clearSlide, clearTimers, restoreOutput } from "../clear"
 
     export let autoChange: any
     export let activeClear: any
@@ -36,7 +36,11 @@
     const clearActions = {
         background: () => clearBackground(),
         slide: () => clearSlide(),
+        announcement: () => clearAnnouncement(),
+        props: () => clearPropsLayer(),
         overlays: () => clearOverlays(),
+        message: () => clearMessage(),
+        mask: () => clearMaskLayer(),
         audio: () => clearAudio("", { clearPlaylist: true, clearMicrophones: true, commonClear: true }),
         nextTimer: () => clearTimers(),
         scene: () => clearScene()
@@ -87,6 +91,11 @@
     $: slideTimerCleared = [isOutCleared("transition", $outputs), !!$overlayTimers, !!$activeTimers][0]
 
     $: sceneCleared = isOutCleared("scene", $outputs)
+    $: announcementCleared = isOutCleared("announcement", $outputs)
+    $: propsCleared = isOutCleared("props", $outputs)
+    $: messageCleared = isOutCleared("message", $outputs)
+    $: maskCleared = isOutCleared("mask", $outputs)
+    $: hasProLayersActive = !announcementCleared || !propsCleared || !messageCleared || !maskCleared
 
     // audio fade out
     let audioIcon = "audio"
@@ -212,6 +221,35 @@
             </div>
         {/if}
     </span>
+
+    {#if hasProLayersActive}
+        <span class="group pro-clear-row">
+            {#if !announcementCleared}
+                <MaterialButton style="padding: 0.25em 0.5em;font-size: 0.8em;" disabled={$outLocked} title="Clear Announcement Layer" on:click={() => clear("announcement")} red>
+                    <Icon id="info" size={0.95} white />
+                    <span>Announce</span>
+                </MaterialButton>
+            {/if}
+            {#if !propsCleared}
+                <MaterialButton style="padding: 0.25em 0.5em;font-size: 0.8em;" disabled={$outLocked} title="Clear Props Layer" on:click={() => clear("props")} red>
+                    <Icon id="star" size={0.95} white />
+                    <span>Props</span>
+                </MaterialButton>
+            {/if}
+            {#if !messageCleared}
+                <MaterialButton style="padding: 0.25em 0.5em;font-size: 0.8em;" disabled={$outLocked} title="Clear Message Layer" on:click={() => clear("message")} red>
+                    <Icon id="message" size={0.95} white />
+                    <span>Msg</span>
+                </MaterialButton>
+            {/if}
+            {#if !maskCleared}
+                <MaterialButton style="padding: 0.25em 0.5em;font-size: 0.8em;" disabled={$outLocked} title="Clear Output Mask" on:click={() => clear("mask")} red>
+                    <Icon id="cropping" size={0.95} white />
+                    <span>Mask</span>
+                </MaterialButton>
+            {/if}
+        </span>
+    {/if}
 </div>
 
 <style>

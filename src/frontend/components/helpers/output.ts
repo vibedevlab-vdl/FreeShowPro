@@ -16,6 +16,7 @@ import {
     activeShow,
     activeTimers,
     allOutputs,
+    broadcastMode,
     capturedOutputs,
     categories,
     connections,
@@ -146,6 +147,16 @@ export function toggleOutput(id: string) {
 // transition: null,
 let resetActionTrigger = false
 export function setOutput(type: string, data: any, toggle = false, outputId = "", add = false) {
+    // Broadcast PVW/PGM Switcher Mode: stage live slide/background triggers into Preview instead of hot-firing Program
+    if ((type === "slide" || type === "background") && data !== null && !outputId && get(broadcastMode).enabled) {
+        broadcastMode.update((state) => ({
+            ...state,
+            stagedSlide: type === "slide" ? clone(data) : state.stagedSlide,
+            stagedBackground: type === "background" ? clone(data) : state.stagedBackground
+        }))
+        return
+    }
+
     const ref = data?.layout ? _show(data.id).layouts([data.layout]).ref()[0] || [] : []
 
     // stop any active break slide recording when the slide changes
@@ -252,7 +263,7 @@ export function setOutput(type: string, data: any, toggle = false, outputId = ""
             if (!output) return
 
             if (!output.out) a[id].out = {}
-            if (!output.out?.[type]) a[id].out![type] = type === "overlays" || type === "effects" ? [] : null
+            if (!output.out?.[type]) a[id].out![type] = type === "overlays" || type === "effects" || type === "props" ? [] : null
             data = clone(inputData)
 
             // effects bound to specific outputs
@@ -280,7 +291,7 @@ export function setOutput(type: string, data: any, toggle = false, outputId = ""
             }
 
             let outData = a[id].out?.[type] || null
-            if ((type === "overlays" || type === "effects") && data?.length) {
+            if ((type === "overlays" || type === "effects" || type === "props") && data?.length) {
                 if (!Array.isArray(data)) data = [data]
                 if (toggle && !toggleStateSet) {
                     toggleState = outData?.includes(data[0])
@@ -294,11 +305,13 @@ export function setOutput(type: string, data: any, toggle = false, outputId = ""
                     outData = clearDuplicateFullscreenEffects(outData, data, id)
                 }
 
-                data.forEach((overlayId) => {
-                    // timeout so output can update first
-                    if (outData.includes(overlayId)) startOverlayTimer(id, overlayId, outData, type)
-                    else if (get(overlayTimers)[id + overlayId]) clearOverlayTimer(id, overlayId)
-                })
+                if (type !== "props") {
+                    data.forEach((overlayId) => {
+                        // timeout so output can update first
+                        if (outData.includes(overlayId)) startOverlayTimer(id, overlayId, outData, type)
+                        else if (get(overlayTimers)[id + overlayId]) clearOverlayTimer(id, overlayId)
+                    })
+                }
             } else {
                 if (data) delete data.bindings // currently used for bg muting
                 outData = data
@@ -780,7 +793,11 @@ export function isOutCleared(key: string | null = null, updater: Outputs = get(o
         const keys: string[] = key ? [key] : Object.keys(output.out || {})
         cleared = !keys.some((type: string) => {
             if (!output.out?.[type]) return
-            if (key === null && (type === "scene" || type === "refresh")) return false
+            if (key === null && (type === "scene" || type === "refresh" || type === "mask")) return false
+
+            if (type === "props") {
+                return Array.isArray(output.out.props) && output.out.props.length > 0
+            }
 
             if (type === "overlays") {
                 if (!Array.isArray(output.out.overlays)) return false

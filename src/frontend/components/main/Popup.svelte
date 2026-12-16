@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { onDestroy } from "svelte"
     import { fade, scale } from "svelte/transition"
     import type { Popups } from "../../../types/Main"
     import { EFFECTS_LIST } from "../../audio/effects/audioEffectsHelpers"
@@ -44,12 +45,19 @@
     }
 
     $: isOptimized = $isOptimizedMode
+
+    onDestroy(() => {
+        if (popupTimeout) {
+            clearTimeout(popupTimeout)
+            popupTimeout = null
+        }
+    })
 </script>
 
 {#if popupId !== null}
     {#key popupId}
-        <div style={isWindows ? `height: calc(100% - ${MENU_BAR_HEIGHT}px);` : null} class="popup" class:isOptimized transition:fade={{ duration: isOptimized ? 20 : 100 }} on:mousedown={mousedown}>
-            <div class="card" transition:scale={{ duration: isOptimized ? 50 : 200 }}>
+        <div style={isWindows ? `height: calc(100% - ${MENU_BAR_HEIGHT}px);` : null} class="popup" class:isOptimized transition:fade={{ duration: isOptimized ? 0 : 100 }} on:mousedown={mousedown}>
+            <div class="card" transition:scale={{ duration: isOptimized ? 0 : 140, start: 0.96 }}>
                 {#if popupId !== "alert"}
                     <div class="headerContent" style="border-bottom: 1px solid var(--primary-lighter);{scrolled ? 'box-shadow: 2px 2px 4px 5px rgb(0 0 0 / 0.1);' : ''}">
                         <div class="headerMargin">
@@ -64,6 +72,24 @@
                                         Planning Center
                                     {:else if popupId === "audio_effect" && $popupData?.effect}
                                         <T id={EFFECTS_LIST.find((a) => a.id === $popupData.effect)?.label || "popup.audio_effect"} />
+                                    {:else if popupId === "audience_looks"}
+                                        Audience Looks (8-Layer Routing)
+                                    {:else if popupId === "live_layers"}
+                                        Live Layers Hub (Messages, Props, Masks & Announcements)
+                                    {:else if popupId === "flight_check"}
+                                        Pre-Show Flight Check
+                                    {:else if popupId === "volunteer_mode"}
+                                        Volunteer Safe Mode
+                                    {:else if popupId === "reflow_editor"}
+                                        Reflow Editor, Font Alerts & Text Animations
+                                    {:else if popupId === "projection_mapping"}
+                                        Projection Mapping (Quad Warp) & Output LUT Grading
+                                    {:else if popupId === "show_control_pro"}
+                                        Pro Show Control (Art-Net DMX, Failover & Companion API)
+                                    {:else if popupId === "pro_copilot"}
+                                        AI Live Copilot, Cue Simulator & CRDT Collaboration
+                                    {:else if popupId === "performance_monitor"}
+                                        System Performance & Resource Optimizer (CPU / RAM / GPU)
                                     {:else}
                                         <T id="popup.{popupId}" />
                                     {/if}
@@ -93,14 +119,12 @@
 
     .popup {
         position: absolute;
-        background-color: rgb(0 0 0 / 0.55);
-        /* pointer-events: none; */
+        /* Crisp Studio Dark scrim without full-screen GPU backdrop-filter blur pass over live video/audio meters */
+        background-color: rgb(6 9 15 / 0.76);
         width: 100%;
         height: 100%;
         padding: 20px var(--navigation-width);
         z-index: 5000;
-
-        backdrop-filter: blur(4px);
 
         font-size: 1.2em;
 
@@ -109,7 +133,7 @@
         justify-content: center;
     }
     .popup.isOptimized {
-        background-color: rgb(0 0 0 / 0.8);
+        background-color: rgb(0 0 0 / 0.84);
     }
 
     @media screen and (max-width: 1200px) {
@@ -141,7 +165,8 @@
         max-height: 100%;
 
         border: 2px solid var(--primary-lighter);
-        box-shadow: 0 0 5px 5px rgb(0 0 0 / 0.2);
+        box-shadow: 0 12px 36px rgb(0 0 0 / 0.45);
+        contain: layout style;
     }
 
     .headerContent {
@@ -166,6 +191,7 @@
     .scroll {
         overflow: auto;
         overflow-x: hidden;
+        contain: layout style;
         /* 40px(popup margin) - 4px(popup border) - 35.2px(popup header) - 20px(body padding) - 25px(menubar) */
         max-height: calc(100vh - 99.2px - var(--top-height));
     }

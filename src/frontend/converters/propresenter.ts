@@ -6,7 +6,8 @@ import { getExtension, getFileName, getMediaType } from "../components/helpers/m
 import { checkName, getGlobalGroup, initializeMetadata, newSlide } from "../components/helpers/show"
 import { translateText } from "../utils/language"
 import { ShowObj } from "./../classes/Show"
-import { activePopup, alertMessage, groups, shows } from "./../stores"
+import { activePopup, alertMessage, customFonts, groups, shows, toastMessages } from "./../stores"
+import { scanMissingFontsInShow } from "../utils/proAuthoring"
 import { createCategory, setTempShows } from "./importHelpers"
 import { xml2json } from "./xml"
 
@@ -76,6 +77,15 @@ function importFile({ content, name, extension }: ImportFile, categoryId: string
     show.meta = buildMetadata(song)
 
     applyLayouts(show, converted.layouts, layoutId, song["@notes"] || "")
+
+    const missingFonts = scanMissingFontsInShow(show, get(customFonts))
+    if (missingFonts.length > 0) {
+        const fontNames = missingFonts
+            .slice(0, 3)
+            .map((f) => f.font)
+            .join(", ")
+        toastMessages.update((list) => [...list, `ProPresenter Import (${show.name}): Missing font(s) detected: ${fontNames}`])
+    }
 
     return { id: showId, show }
 }

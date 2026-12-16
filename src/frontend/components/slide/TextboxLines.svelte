@@ -3,7 +3,9 @@
     import type { Styles } from "../../../types/Settings"
     import type { Item, TemplateStyleOverride } from "../../../types/Show"
     import { formatTextLines } from "../../show/slides"
-    import { outputs, slidesOptions, styles, variables } from "../../stores"
+    import { isOptimizedMode, outputs, showTextAnimation, slidesOptions, styles, variables } from "../../stores"
+    import { subscribeSharedSecondTick } from "../../utils/performanceGuard"
+    import { formatAnimatedTextHtml } from "../../utils/proAuthoring"
     import { getItemText } from "../edit/scripts/textStyle"
     import { clone } from "../helpers/array"
     import { getFirstActiveOutput } from "../helpers/output"
@@ -69,13 +71,24 @@
         return !!line?.text?.some((t: any) => t?.style?.includes("text-transform: capitalize-line") || t?.style?.includes("text-transform:capitalize-line"))
     }
 
+    function hasNoWrap(line: any) {
+        if (!line) return false
+        if (typeof line.align === "string" && line.align.includes("nowrap")) return true
+        return !!line.text?.some((t: any) => typeof t?.style === "string" && t.style.includes("nowrap"))
+    }
+
     $: shapeOutside = getStyles(item?.style)["shape-outside"]
     $: shapeFloatSide = getShapeFloatSide(shapeOutside)
 
     let linesElem: HTMLElement | undefined
     let shapeOffsetTop = 0
+    let shapeTimeout: NodeJS.Timeout | null = null
     $: if (shapeOutside && linesElem && (renderedLines || item?.align)) {
-        setTimeout(() => (shapeOffsetTop = calculateShapeVerticalOffset(linesElem, item?.align)))
+        if (shapeTimeout) clearTimeout(shapeTimeout)
+        shapeTimeout = setTimeout(() => {
+            shapeTimeout = null
+            shapeOffsetTop = calculateShapeVerticalOffset(linesElem, item?.align)
+        })
     }
 
     function getCustomStyle(style: string) {
@@ -179,17 +192,14 @@
 
     $: textAnimation = animationStyle.text || ""
 
-    // FONT SIZE
+    // FONT SIZE (resolve fallback outputStyle once reactively instead of per text span inside {#each})
+    $: resolvedFallbackOutputStyle = outputStyle ? null : $styles[getFirstActiveOutput()?.style || ""] || null
 
-    function resolveFontSize(style: string, outputStyle: Styles | null) {
+    function resolveFontSize(style: string, outStyle: Styles | null) {
         let styleObj = getStyles(style, true)
         const baseFontSize = Number(styleObj["font-size"] || 100) || 100
 
-        let resolvedOutputStyle = outputStyle
-        if (!resolvedOutputStyle) {
-            const currentOutput = getFirstActiveOutput()
-            resolvedOutputStyle = $styles[currentOutput?.style || ""] || null
-        }
+        const resolvedOutputStyle = outStyle || resolvedFallbackOutputStyle
         if (!resolvedOutputStyle) return baseFontSize
 
         const customFontSizeRatio = (resolvedOutputStyle.aspectRatio?.fontSizeRatio ?? 100) / 100
@@ -205,7 +215,14 @@
 
     let chordLines: string[] = []
     let chordOnlyLines: boolean[] = []
-    $: if (chords && (item?.lines || fontSize)) setTimeout(createChordLines)
+    let chordTimeout: NodeJS.Timeout | null = null
+    $: if (chords && (item?.lines || fontSize)) {
+        if (chordTimeout) clearTimeout(chordTimeout)
+        chordTimeout = setTimeout(() => {
+            chordTimeout = null
+            createChordLines()
+        })
+    }
     function createChordLines() {
         chordLines = []
         chordOnlyLines = []
@@ -327,38 +344,63 @@
         return newValue
     }
 
-    // UPDATE DYNAMIC VALUES e.g. {time_} EVERY SECOND
-    // & update instantly when variables or item change
+    // UPDATE DYNAMIC VALUES e.g. {time_} EVERY SECOND via a single shared 1Hz clock
+    // & update instantly when variables or outputs change (ONLY when text actually contains "{")
     $: slideText = getItemText(item)
     $: hasDynamicValues = slideText.includes("{")
 
-    // only update if text contains dynamic values
-    $: if (hasDynamicValues) startInterval()
+    // only subscribe to the shared 1Hz clock if dynamic values are present AND live updates are enabled
+    $: if (hasDynamicValues && updateDynamicValues) startInterval()
     else stopInterval()
-    let dynamicInterval: NodeJS.Timeout | null = null
+    let unsubscribeSharedTick: (() => void) | null = null
     function startInterval() {
-        stopInterval()
-        dynamicInterval = setInterval(update, 1000)
+        if (unsubscribeSharedTick) return
+        unsubscribeSharedTick = subscribeSharedSecondTick(update)
     }
     function stopInterval() {
-        if (dynamicInterval) clearInterval(dynamicInterval)
-        dynamicInterval = null
+        if (unsubscribeSharedTick) {
+            unsubscribeSharedTick()
+            unsubscribeSharedTick = null
+        }
     }
 
     let updateDynamic = 0
-    $: if ($variables) setTimeout(update)
-    $: if ($outputs) setTimeout(update, isStage ? 250 : 0) // time with auto size
+    let dynamicVarTimeout: NodeJS.Timeout | null = null
+    let dynamicOutTimeout: NodeJS.Timeout | null = null
+    $: if (hasDynamicValues && updateDynamicValues && $variables) {
+        if (dynamicVarTimeout) clearTimeout(dynamicVarTimeout)
+        dynamicVarTimeout = setTimeout(() => {
+            dynamicVarTimeout = null
+            update()
+        })
+    }
+    $: if (hasDynamicValues && updateDynamicValues && $outputs) {
+        if (dynamicOutTimeout) clearTimeout(dynamicOutTimeout)
+        dynamicOutTimeout = setTimeout(() => {
+            dynamicOutTimeout = null
+            update()
+        }, isStage ? 250 : 0) // time with auto size
+    }
     function update() {
         if (!hasDynamicValues || !hasMounted || !updateDynamicValues) return
         updateDynamic++
     }
 
     let hasMounted = false
+    let mountTimeout: NodeJS.Timeout | null = null
     onMount(() => {
-        setTimeout(() => (hasMounted = true))
+        mountTimeout = setTimeout(() => {
+            mountTimeout = null
+            hasMounted = true
+        })
     })
     onDestroy(() => {
         stopInterval()
+        if (shapeTimeout) clearTimeout(shapeTimeout)
+        if (chordTimeout) clearTimeout(chordTimeout)
+        if (dynamicVarTimeout) clearTimeout(dynamicVarTimeout)
+        if (dynamicOutTimeout) clearTimeout(dynamicOutTimeout)
+        if (mountTimeout) clearTimeout(mountTimeout)
     })
 
     $: chordFontSize = chordLines.length ? stageItem?.chords?.size || stageItem?.chordsData?.size || item?.chords?.size || 50 : 0
@@ -405,7 +447,7 @@
                                     <div
                                         class="break"
                                         class:capitalize={isLineCapitalize(line)}
-                                        class:normalWrap={normalWrap || (isStage ? typeof stageItem?.style === "string" && (stageItem?.style.includes("justify") || stageItem?.style.includes("nowrap")) : line.align?.includes("justify") || line.align?.includes("left") || JSON.stringify(line).includes("nowrap"))}
+                                        class:normalWrap={normalWrap || (isStage ? typeof stageItem?.style === "string" && (stageItem?.style.includes("justify") || stageItem?.style.includes("nowrap")) : line.align?.includes("justify") || line.align?.includes("left") || hasNoWrap(line))}
                                         class:reveal={(centerPreview || isStage) && item?.lineReveal && revealed < i}
                                         class:smallFontSize={smallFontSize || customFontSize || textAnimation.includes("font-size")}
                                         style="position: relative;{style ? lineStyle : ''}{style ? line.align : ''}{height ? `height: ${height}px;` : ''}{item?.list?.enabled && line.text?.reduce((value, t) => (value += t.value || ''), '')?.length ? listStyle : ''}{item?.list?.enabled ? `color: ${getStyles(line.text?.[0]?.style).color || ''};` : ''}{lineHidden && outputStyle?.showAsFaded ? `opacity: ${(outputStyle.lineOpacity ?? 50) / 100};` : ''}"
@@ -426,7 +468,7 @@
                                                 {@const segmentFontSize = fontSize ? fontSize * fontRatio : style ? resolveFontSize(text.baseStyle || text.style, outputStyle) : 100}
 
                                                 <!-- NOTE: must be on the same line for rendering ...>{@html -->
-                                                <span class="textContainer" style="{style ? getCustomStyle(text.style) : ''}{getColor(text.style)}{customStyle}{text.customType?.includes('disableTemplate') ? text.style : ''}{fontSize ? `;font-size: ${fontSize * fontRatio}px;` : style ? getCustomFontSize(text.style, outputStyle) : ''};--base-font-size: {segmentFontSize}px;">{@html getTextValue(value, i, ti, updateDynamic)}</span>
+                                                <span class="textContainer" style="{style ? getCustomStyle(text.style) : ''}{getColor(text.style)}{customStyle}{text.customType?.includes('disableTemplate') ? text.style : ''}{fontSize ? `;font-size: ${fontSize * fontRatio}px;` : style ? getCustomFontSize(text.style, outputStyle) : ''};--base-font-size: {segmentFontSize}px;">{@html !isStage && !smallFontSize && !$isOptimizedMode && $showTextAnimation.mode !== "none" ? formatAnimatedTextHtml(getTextValue(value, i, ti, updateDynamic), $showTextAnimation, i) : getTextValue(value, i, ti, updateDynamic)}</span>
                                             {/each}
                                         {/if}
                                     </div>
@@ -462,7 +504,7 @@
                         <div
                             class="break"
                             class:capitalize={isLineCapitalize(line)}
-                            class:normalWrap={normalWrap || (isStage ? typeof stageItem?.style === "string" && (stageItem?.style.includes("justify") || stageItem?.style.includes("nowrap")) : line.align?.includes("justify") || line.align?.includes("left") || JSON.stringify(line).includes("nowrap"))}
+                            class:normalWrap={normalWrap || (isStage ? typeof stageItem?.style === "string" && (stageItem?.style.includes("justify") || stageItem?.style.includes("nowrap")) : line.align?.includes("justify") || line.align?.includes("left") || hasNoWrap(line))}
                             class:reveal={(centerPreview || isStage) && item?.lineReveal && revealed < i}
                             class:smallFontSize={smallFontSize || customFontSize || textAnimation.includes("font-size")}
                             style="position: relative;{style ? lineStyle : ''}{style ? line.align : ''}{height ? `height: ${height}px;` : ''}{item?.list?.enabled && line.text?.reduce((value, t) => (value += t.value || ''), '')?.length ? listStyle : ''}{item?.list?.enabled ? `color: ${getStyles(line.text?.[0]?.style).color || ''};` : ''}{lineHidden && outputStyle?.showAsFaded ? `opacity: ${(outputStyle.lineOpacity ?? 50) / 100};` : ''}"
@@ -483,7 +525,7 @@
                                     {@const segmentFontSize = fontSize ? fontSize * fontRatio : style ? resolveFontSize(text.baseStyle || text.style, outputStyle) : 100}
 
                                     <!-- NOTE: must be on the same line for rendering ...>{@html -->
-                                    <span class="textContainer" style="{style ? getCustomStyle(text.style) : ''}{getColor(text.style)}{customStyle}{text.customType?.includes('disableTemplate') ? text.style : ''}{fontSize ? `;font-size: ${fontSize * fontRatio}px;` : style ? getCustomFontSize(text.style, outputStyle) : ''};--base-font-size: {segmentFontSize}px;">{@html getTextValue(value, i, ti, updateDynamic)}</span>
+                                    <span class="textContainer" style="{style ? getCustomStyle(text.style) : ''}{getColor(text.style)}{customStyle}{text.customType?.includes('disableTemplate') ? text.style : ''}{fontSize ? `;font-size: ${fontSize * fontRatio}px;` : style ? getCustomFontSize(text.style, outputStyle) : ''};--base-font-size: {segmentFontSize}px;">{@html !isStage && !smallFontSize && !$isOptimizedMode && $showTextAnimation.mode !== "none" ? formatAnimatedTextHtml(getTextValue(value, i, ti, updateDynamic), $showTextAnimation, i) : getTextValue(value, i, ti, updateDynamic)}</span>
                                 {/each}
                             {/if}
                         </div>
@@ -510,6 +552,95 @@
     .align.hidden {
         visibility: hidden !important;
         opacity: 0 !important;
+    }
+
+    /* FreeShow Pro v22-Style Per-Character / Per-Word / Per-Line Text Animations */
+    /* Avoid permanent will-change on every character span to prevent GPU texture layer VRAM bloat */
+    :global(.pro-anim-tok) {
+        display: inline-block;
+        opacity: 0;
+        animation-duration: var(--pro-dur, 420ms);
+        animation-delay: var(--pro-delay, 0ms);
+        animation-fill-mode: forwards;
+        animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    :global(.pro-eff-fade_up) {
+        animation-name: proAnimFadeUp;
+    }
+    :global(.pro-eff-fade_in) {
+        animation-name: proAnimFadeIn;
+    }
+    :global(.pro-eff-scale_pop) {
+        animation-name: proAnimScalePop;
+    }
+    :global(.pro-eff-slide_left) {
+        animation-name: proAnimSlideLeft;
+    }
+    :global(.pro-eff-blur_reveal) {
+        animation-name: proAnimBlurReveal;
+    }
+    :global(.pro-eff-typewriter) {
+        animation-name: proAnimTypewriter;
+        animation-timing-function: steps(1, end);
+    }
+
+    @keyframes proAnimFadeUp {
+        from {
+            opacity: 0;
+            transform: translateY(22px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    @keyframes proAnimFadeIn {
+        from {
+            opacity: 0;
+        }
+        to {
+            opacity: 1;
+        }
+    }
+    @keyframes proAnimScalePop {
+        from {
+            opacity: 0;
+            transform: scale(0.72);
+        }
+        to {
+            opacity: 1;
+            transform: scale(1);
+        }
+    }
+    @keyframes proAnimSlideLeft {
+        from {
+            opacity: 0;
+            transform: translateX(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateX(0);
+        }
+    }
+    @keyframes proAnimBlurReveal {
+        from {
+            opacity: 0;
+            filter: blur(10px);
+            transform: scale(1.06);
+        }
+        to {
+            opacity: 1;
+            filter: none;
+            transform: scale(1);
+        }
+    }
+    @keyframes proAnimTypewriter {
+        from {
+            opacity: 0;
+        }
+        to {
+            opacity: 1;
+        }
     }
 
     /* should match .edit in Editbox.svelte */

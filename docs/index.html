@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0B0E14" />
+    <title>FreeShowPro — Professional Presentation Platform | by Vibe Dev Lab</title>
+    <meta name="description" content="FreeShowPro v1.0.0-beta by Vibe Dev Lab — Open-source GPL-3.0 broadcast-grade presentation platform built by developing FreeShow source code. 8-Layer Stack, PVW/PGM T-Bar, GPU Projection Mapping, AI Bilingual EN+ID Copilot, and RemoteShowPro Android companion." />
+    <meta property="og:title" content="FreeShowPro — Professional Presentation Platform" />
+    <meta property="og:description" content="Open-source broadcast presentation suite for Windows, macOS Universal, Linux, and Android RemoteShowPro. Developed by Vibe Dev Lab under GNU GPL v3.0." />
+    <meta property="og:image" content="./assets/icon.png" />
+    <meta property="og:type" content="website" />
+    <link rel="icon" type="image/svg+xml" href="./assets/freeshowpro-logo.svg" />
+    <link rel="icon" type="image/png" href="./assets/icon.png" />
+    <link rel="apple-touch-icon" href="./assets/icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+    <!-- Ambient Studio Backdrop Glow -->
+    <div class="ambient-bg" aria-hidden="true">
+        <div class="ambient-orb orb-1"></div>
+        <div class="ambient-orb orb-2"></div>
+        <div class="grid-overlay"></div>
+    </div>
+
+    <!-- Top Navigation -->
+    <header class="site-header" id="top">
+        <div class="container nav-inner">
+            <a href="#top" class="brand-link" aria-label="FreeShowPro Home">
+                <img src="./assets/freeshowpro-logo.svg" alt="FreeShowPro PRO Logo" class="nav-logo" width="40" height="40" />
+                <span class="wordmark">
+                    <span class="wordmark-main">FreeShow</span>
+                    <span class="pro-badge">PRO</span>
+                </span>
+            </a>
+
+            <nav class="nav-links" aria-label="Primary Navigation">
+                <a href="#features">Features</a>
+                <a href="#performance">Performance</a>
+                <a href="#comparison">Comparison</a>
+                <a href="#downloads">Downloads</a>
+                <a href="#open-source">GPL-3.0</a>
+            </nav>
+
+            <div class="nav-actions">
+                <a href="https://github.com/vibedevlab-vdl/FreeShowPro" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-sm" aria-label="GitHub Repository">
+                    <svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path d="M12 0.297C5.37 0.297 0 5.67 0 12.297c0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61-.546-1.385-1.335-1.755-1.335-1.755-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/>
+                    </svg>
+                    <span>GitHub</span>
+                </a>
+                <a href="#downloads" class="btn btn-primary btn-sm" id="nav-download-btn">Download</a>
+                <button type="button" class="mobile-menu-btn" id="mobile-menu-toggle" aria-label="Toggle navigation menu" aria-expanded="false">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </button>
+            </div>
+        </div>
+
+        <div class="mobile-nav" id="mobile-nav" hidden>
+            <a href="#features">Features</a>
+            <a href="#performance">Performance</a>
+            <a href="#comparison">Comparison</a>
+            <a href="#downloads">Downloads</a>
+            <a href="#open-source">GPL-3.0</a>
+            <a href="https://github.com/vibedevlab-vdl/FreeShowPro" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
+        </div>
+    </header>
+
+    <main>
+        <!-- HERO SECTION -->
+        <section class="hero-section">
+            <div class="container hero-grid">
+                <div class="hero-copy">
+                    <div class="release-badge">
+                        <span class="status-dot" aria-hidden="true"></span>
+                        <span id="hero-version-text">v1.0.0-beta · Open-Source GPL-3.0 · by Vibe Dev Lab</span>
+                    </div>
+
+                    <div class="hero-brand-lockup">
+                        <div class="hero-logo-ring">
+                            <img src="./assets/freeshowpro-logo.svg" alt="FreeShowPro PRO Logo" class="hero-logo" width="84" height="84" />
+                        </div>
+                        <div>
+                            <h1 class="hero-title">
+                                FreeShow <span class="pro-badge pro-badge-lg">PRO</span>
+                            </h1>
+                            <p class="hero-tagline">Professional Presentation Platform</p>
+                        </div>
+                    </div>
+
+                    <p class="hero-description">
+                        Broadcast-grade live presentation, 8-layer compositing, PVW/PGM T-Bar switching, GPU projection mapping with 4-edge blending, bilingual EN+ID AI Copilot, and native Android RemoteShowPro control — engineered to run <strong>lighter and faster</strong> while staying <strong>100% free &amp; open-source</strong>.
+                    </p>
+
+                    <div class="disclaimer-callout" role="note" aria-label="Project Disclaimer">
+                        <span class="disclaimer-tag">NOTICE</span>
+                        <p><strong>"FreeShowPro adalah project dengan mengembangkan source code FreeShow."</strong></p>
+                    </div>
+
+                    <!-- Smart OS Auto-Detect Download Box -->
+                    <div class="hero-cta-block">
+                        <div class="cta-primary-row">
+                            <a href="https://github.com/vibedevlab-vdl/FreeShowPro/releases"
+                               class="btn btn-primary btn-xl"
+                               id="primary-download-btn"
+                               data-os="auto">
+                                <span class="os-icon" id="primary-os-icon" aria-hidden="true"></span>
+                                <span class="cta-text-stack">
+                                    <span class="cta-main-label" id="primary-download-label">Download FreeShowPro</span>
+                                    <span class="cta-sub-label" id="primary-download-sub">Detecting your OS… · v1.0.0-beta</span>
+                                </span>
+                                <svg class="icon arrow-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M12 5v14M19 12l-7 7-7-7"/>
+                                </svg>
+                            </a>
+
+                            <a href="https://github.com/vibedevlab-vdl/FreeShowPro" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-xl">
+                                <svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                    <path d="M12 0.297C5.37 0.297 0 5.67 0 12.297c0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61-.546-1.385-1.335-1.755-1.335-1.755-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/>
+                                </svg>
+                                <span>View Source</span>
+                            </a>
+                        </div>
+
+                        <!-- Quick Platform Switcher Pills -->
+                        <div class="platform-pills" role="group" aria-label="Switch Download Platform">
+                            <span class="pills-label">Switch OS:</span>
+                            <button type="button" class="os-pill" data-select-os="macos">macOS Universal</button>
+                            <button type="button" class="os-pill" data-select-os="windows">Windows x64</button>
+                            <button type="button" class="os-pill" data-select-os="linux">Linux</button>
+                            <button type="button" class="os-pill" data-select-os="android">Android APK</button>
+                            <a href="#downloads" class="os-pill-link">All Formats ↓</a>
+                        </div>
+
+                        <p class="release-meta-line" id="release-api-status">
+                            Connecting to GitHub Releases · <code>vibedevlab-vdl/FreeShowPro</code>
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Interactive Hero Broadcast Console Mockup (100% FreeShowPro Custom HTML/CSS) -->
+                <div class="hero-stage" aria-label="Interactive FreeShowPro Studio Console Preview">
+                    <div class="studio-window">
+                        <div class="studio-titlebar">
+                            <div class="window-dots" aria-hidden="true">
+                                <span class="dot red"></span>
+                                <span class="dot amber"></span>
+                                <span class="dot green"></span>
+                            </div>
+                            <div class="studio-titlebar-brand">
+                                <img src="./assets/freeshowpro-logo.svg" alt="" width="18" height="18" />
+                                <span>FreeShowPro Studio · Broadcast Desk</span>
+                            </div>
+                            <div class="studio-badges">
+                                <span class="telemetry-pill green">METAL GPU</span>
+                                <span class="telemetry-pill cyan">60 FPS</span>
+                                <span class="telemetry-pill">0 IDLE</span>
+                            </div>
+                        </div>
+
+                        <div class="studio-monitors">
+                            <div class="monitor-card pvw-monitor">
+                                <div class="monitor-header">
+                                    <span class="tally-badge pvw">PVW · NEXT</span>
+                                    <span class="monitor-label">Look: Main Sanctuary</span>
+                                </div>
+                                <div class="monitor-screen pvw-screen" id="hero-pvw-screen">
+                                    <div class="screen-glow-bg"></div>
+                                    <p class="slide-kicker" id="hero-pvw-kicker">Yohanes 3:16 · TB / NIV</p>
+                                    <h3 class="slide-headline" id="hero-pvw-title">For God so loved the world…</h3>
+                                    <p class="slide-sub" id="hero-pvw-sub">Karena begitu besar kasih Allah akan dunia ini</p>
+                                    <div class="lower-third-bar">
+                                        <span>LIVE SERVICE · SUNDAY 09:00</span>
+                                        <span>NDI OUT 1080p60</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="monitor-card pgm-monitor">
+                                <div class="monitor-header">
+                                    <span class="tally-badge pgm">ON AIR · PGM</span>
+                                    <span class="monitor-label">Output 1 + Livestream</span>
+                                </div>
+                                <div class="monitor-screen pgm-screen" id="hero-pgm-screen">
+                                    <div class="screen-glow-bg pgm-bg"></div>
+                                    <div class="pgm-blend-layer" id="hero-pgm-blend"></div>
+                                    <p class="slide-kicker" id="hero-pgm-kicker">Worship Set · Song 02</p>
+                                    <h3 class="slide-headline" id="hero-pgm-title">Way Maker, Miracle Worker</h3>
+                                    <p class="slide-sub" id="hero-pgm-sub">Promise Keeper, Light in the Darkness</p>
+                                    <div class="lower-third-bar pgm-lt">
+                                        <span>8 LAYERS ACTIVE</span>
+                                        <span id="hero-transition-readout">DISSOLVE 0%</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="studio-controls-bar">
+                            <div class="tbar-group">
+                                <label for="hero-tbar" class="control-micro-label">T-BAR MIX</label>
+                                <input type="range" id="hero-tbar" min="0" max="100" value="0" class="studio-slider" aria-label="Broadcast T-Bar transition fader" />
+                            </div>
+                            <div class="switcher-buttons">
+                                <button type="button" class="desk-btn desk-cut" id="hero-cut-btn">CUT 0ms</button>
+                                <button type="button" class="desk-btn desk-auto" id="hero-auto-btn">AUTO DISSOLVE</button>
+                            </div>
+                            <div class="layer-pills-mini" aria-label="Active output layers">
+                                <span class="mini-layer active">SLIDE</span>
+                                <span class="mini-layer active">MEDIA</span>
+                                <span class="mini-layer active">PROPS</span>
+                                <span class="mini-layer">MASK</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- INTERACTIVE FEATURE SHOWCASE -->
+        <section class="section" id="features">
+            <div class="container">
+                <div class="section-header">
+                    <span class="eyebrow">Broadcast Architecture</span>
+                    <h2>Built for Live Stages, Churches &amp; Production Desks</h2>
+                    <p>Explore FreeShowPro's native studio modules interactively — every capability ships unlocked with zero subscription walls.</p>
+                </div>
+
+                <div class="feature-tabs" role="tablist" aria-label="FreeShowPro Feature Showcase">
+                    <button type="button" class="feature-tab active" role="tab" aria-selected="true" aria-controls="panel-layers" id="tab-layers" data-tab="layers">
+                        <span class="tab-index">01</span>
+                        <span>8-Layer Stack &amp; Looks</span>
+                    </button>
+                    <button type="button" class="feature-tab" role="tab" aria-selected="false" aria-controls="panel-switcher" id="tab-switcher" data-tab="switcher">
+                        <span class="tab-index">02</span>
+                        <span>PVW/PGM &amp; T-Bar</span>
+                    </button>
+                    <button type="button" class="feature-tab" role="tab" aria-selected="false" aria-controls="panel-mapping" id="tab-mapping" data-tab="mapping">
+                        <span class="tab-index">03</span>
+                        <span>GPU Warp &amp; Edge Blend</span>
+                    </button>
+                    <button type="button" class="feature-tab" role="tab" aria-selected="false" aria-controls="panel-ai" id="tab-ai" data-tab="ai">
+                        <span class="tab-index">04</span>
+                        <span>AI Bilingual Copilot</span>
+                    </button>
+                    <button type="button" class="feature-tab" role="tab" aria-selected="false" aria-controls="panel-failover" id="tab-failover" data-tab="failover">
+                        <span class="tab-index">05</span>
+                        <span>Failover &amp; LAN CRDT</span>
+                    </button>
+                    <button type="button" class="feature-tab" role="tab" aria-selected="false" aria-controls="panel-remote" id="tab-remote" data-tab="remote">
+                        <span class="tab-index">06</span>
+                        <span>RemoteShowPro Android</span>
+                    </button>
+                </div>
+
+                <div class="feature-stage-shell">
+                    <!-- Panel 1: 8-Layer Stack & Audience Looks -->
+                    <article class="feature-panel active" id="panel-layers" role="tabpanel" aria-labelledby="tab-layers">
+                        <div class="feature-info">
+                            <span class="feature-chip">Independent Compositing Engine</span>
+                            <h3>8-Layer Broadcast Stack &amp; Audience Looks</h3>
+                            <p>Route independent layers simultaneously to LED walls, livestream lower-thirds, and stage monitors. Toggle any layer or switch Audience Looks in a single click without disrupting live backgrounds.</p>
+                            <ul class="feature-checklist">
+                                <li>Deterministic Z-order: Video Input → Media → Slide → Overlay → Props → Announcements → Messages → Mask</li>
+                                <li>Per-output Audience Look routing (Sanctuary Fullscreen, Livestream Alpha Lower-Third, Stage Confidence)</li>
+                                <li>1-click individual layer clear &amp; emergency Clear All Outputs</li>
+                            </ul>
+                        </div>
+                        <div class="feature-mockup">
+                            <div class="mockup-frame">
+                                <div class="mockup-bar">
+                                    <span class="mockup-title">AUDIENCE LOOK ROUTER</span>
+                                    <div class="look-buttons" id="look-selector">
+                                        <button type="button" class="look-btn active" data-look="sanctuary">Main Sanctuary</button>
+                                        <button type="button" class="look-btn" data-look="stream">Livestream LT</button>
+                                        <button type="button" class="look-btn" data-look="stage">Stage Monitor</button>
+                                    </div>
+                                </div>
+                                <div class="layer-demo-grid">
+                                    <div class="layer-stack-list" id="layer-stack-list">
+                                        <button type="button" class="layer-item active" data-layer="mask"><span class="l-num">L8</span><span class="l-name">Mask / Keying</span><span class="l-state">ON</span></button>
+                                        <button type="button" class="layer-item active" data-layer="messages"><span class="l-num">L7</span><span class="l-name">Messages / Ticker</span><span class="l-state">ON</span></button>
+                                        <button type="button" class="layer-item" data-layer="announcements"><span class="l-num">L6</span><span class="l-name">Announcements</span><span class="l-state">OFF</span></button>
+                                        <button type="button" class="layer-item active" data-layer="props"><span class="l-num">L5</span><span class="l-name">Props / Clock</span><span class="l-state">ON</span></button>
+                                        <button type="button" class="layer-item active" data-layer="overlay"><span class="l-num">L4</span><span class="l-name">Lower-Third Overlay</span><span class="l-state">ON</span></button>
+                                        <button type="button" class="layer-item active" data-layer="slide"><span class="l-num">L3</span><span class="l-name">Slide Lyrics / Verse</span><span class="l-state">ON</span></button>
+                                        <button type="button" class="layer-item active" data-layer="media"><span class="l-num">L2</span><span class="l-name">Motion Background</span><span class="l-state">ON</span></button>
+                                        <button type="button" class="layer-item" data-layer="video"><span class="l-num">L1</span><span class="l-name">SDI / NDI Camera</span><span class="l-state">OFF</span></button>
+                                    </div>
+                                    <div class="layer-canvas-preview" id="layer-canvas-preview">
+                                        <div class="canvas-bg-motion" data-vis="media"></div>
+                                        <div class="canvas-cam-feed" data-vis="video" hidden>CAM 1 · SDI LIVE</div>
+                                        <div class="canvas-prop-badge" data-vis="props">09:42:18 · LIVE</div>
+                                        <div class="canvas-slide-text" data-vis="slide">
+                                            <span id="look-caption">MAIN LED WALL · 3840×1080</span>
+                                            <h4>Grace That Never Fails</h4>
+                                        </div>
+                                        <div class="canvas-overlay-lt" data-vis="overlay">Speaker: Ps. Daniel · Series: Faith &amp; Hope</div>
+                                        <div class="canvas-ticker" data-vis="messages">ANNOUNCEMENT: Youth Worship Night — Friday 19:00 WIB</div>
+                                        <div class="canvas-mask-frame" data-vis="mask"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </article>
+
+                    <!-- Panel 2: PVW/PGM + T-Bar Switcher -->
+                    <article class="feature-panel" id="panel-switcher" role="tabpanel" aria-labelledby="tab-switcher" hidden>
+                        <div class="feature-info">
+                            <span class="feature-chip">Zero-Latency Live Switching</span>
+                            <h3>Broadcast PVW/PGM Mode &amp; Precision T-Bar</h3>
+                            <p>Stage any slide, scripture, or media cue safely in Preview before going live. Execute instant 0ms hard cuts, timed Auto dissolves, or manual T-Bar mixes synced directly with RemoteShowPro.</p>
+                            <ul class="feature-checklist">
+                                <li>Dedicated Preview (green tally) and Program (red ON AIR tally) pipeline</li>
+                                <li>Manual T-Bar fader + one-tap CUT (0ms) and AUTO (Dissolve) triggers</li>
+                                <li>Art-Net DMX scene triggers and NDI tally synchronization</li>
+                            </ul>
+                        </div>
+                        <div class="feature-mockup">
+                            <div class="mockup-frame">
+                                <div class="mockup-bar">
+                                    <span class="mockup-title">LIVE SWITCHER BUS</span>
+                                    <span class="telemetry-pill green" id="switcher-mode-pill">BROADCAST MODE ACTIVE</span>
+                                </div>
+                                <div class="switcher-bus-grid">
+                                    <div class="bus-row">
+                                        <span class="bus-label pgm-text">PGM</span>
+                                        <div class="bus-keys" id="pgm-bus-keys">
+                                            <button type="button" class="bus-key active-pgm" data-cue="0">1 · Intro</button>
+                                            <button type="button" class="bus-key" data-cue="1">2 · Verse</button>
+                                            <button type="button" class="bus-key" data-cue="2">3 · Chorus</button>
+                                            <button type="button" class="bus-key" data-cue="3">4 · Bible</button>
+                                        </div>
+                                    </div>
+                                    <div class="bus-row">
+                                        <span class="bus-label pvw-text">PVW</span>
+                                        <div class="bus-keys" id="pvw-bus-keys">
+                                            <button type="button" class="bus-key" data-cue="0">1 · Intro</button>
+                                            <button type="button" class="bus-key active-pvw" data-cue="1">2 · Verse</button>
+                                            <button type="button" class="bus-key" data-cue="2">3 · Chorus</button>
+                                            <button type="button" class="bus-key" data-cue="3">4 · Bible</button>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="switcher-readout-strip">
+                                    <div>
+                                        <small>ON AIR</small>
+                                        <strong id="bus-pgm-status">1 · Intro</strong>
+                                    </div>
+                                    <div>
+                                        <small>STAGED NEXT</small>
+                                        <strong id="bus-pvw-status">2 · Verse</strong>
+                                    </div>
+                                    <div class="switcher-action-pair">
+                                        <button type="button" class="desk-btn desk-cut" id="bus-cut-btn">CUT</button>
+                                        <button type="button" class="desk-btn desk-auto" id="bus-auto-btn">AUTO</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </article>
+
+                    <!-- Panel 3: GPU Quad Warp & 4-Edge Soft Edge Blending -->
+                    <article class="feature-panel" id="panel-mapping" role="tabpanel" aria-labelledby="tab-mapping" hidden>
+                        <div class="feature-info">
+                            <span class="feature-chip">Multi-Projector Geometry</span>
+                            <h3>GPU Quad Warp &amp; 4-Edge Soft Edge Blending</h3>
+                            <p>Align wide multi-projector canvases without external hardware scalers. Fine-tune 4-corner perspective homography and gamma-compensated feathering across Top, Bottom, Left, and Right edges in real time.</p>
+                            <ul class="feature-checklist">
+                                <li>Hardware-accelerated CSS/GPU 3D matrix corner-pin calibration</li>
+                                <li>Independent 4-edge soft-blend width &amp; gamma curve controls</li>
+                                <li>Built-in alignment grid &amp; per-output geometry preset recall</li>
+                            </ul>
+                        </div>
+                        <div class="feature-mockup">
+                            <div class="mockup-frame">
+                                <div class="mockup-bar">
+                                    <span class="mockup-title">PROJECTION MAPPING CALIBRATOR</span>
+                                    <span class="telemetry-pill cyan" id="warp-telemetry">BLEND: L 22% · R 22% · γ 2.2</span>
+                                </div>
+                                <div class="warp-canvas-wrap">
+                                    <div class="warp-quad" id="warp-quad">
+                                        <span class="corner-handle tl" title="Top-Left Pin"></span>
+                                        <span class="corner-handle tr" title="Top-Right Pin"></span>
+                                        <span class="corner-handle bl" title="Bottom-Left Pin"></span>
+                                        <span class="corner-handle br" title="Bottom-Right Pin"></span>
+                                        <div class="warp-grid-lines"></div>
+                                        <div class="warp-blend-mask" id="warp-blend-mask"></div>
+                                        <div class="warp-label">PROJECTOR A + B · 3840×1080 OVERLAP</div>
+                                    </div>
+                                </div>
+                                <div class="warp-sliders">
+                                    <label>
+                                        <span>Left / Right Blend</span>
+                                        <input type="range" id="blend-lr" min="0" max="40" value="22" class="studio-slider" />
+                                    </label>
+                                    <label>
+                                        <span>Top / Bottom Feather</span>
+                                        <input type="range" id="blend-tb" min="0" max="30" value="10" class="studio-slider" />
+                                    </label>
+                                    <label>
+                                        <span>Perspective Keystone</span>
+                                        <input type="range" id="warp-skew" min="-12" max="12" value="4" class="studio-slider" />
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </article>
+
+                    <!-- Panel 4: AI Live Copilot & Bilingual EN+ID Scripture Listener -->
+                    <article class="feature-panel" id="panel-ai" role="tabpanel" aria-labelledby="tab-ai" hidden>
+                        <div class="feature-info">
+                            <span class="feature-chip">Offline-Ready Bilingual Intelligence</span>
+                            <h3>AI Live Copilot &amp; Bilingual EN+ID Scripture Listener</h3>
+                            <p>Automatically recognizes spoken Bible citations in both <strong>Bahasa Indonesia</strong> and <strong>English</strong> during live sermons, queuing verified references directly into your operator deck with zero cloud lock-in.</p>
+                            <ul class="feature-checklist">
+                                <li>Real-time Indonesian + English book-name parser (e.g., <em>Yohanes 3:16</em>, <em>Mazmur 23:1</em>, <em>Romans 8:28</em>)</li>
+                                <li>Zero-idle-overhead worker lifecycle — wakes only when Listener is armed</li>
+                                <li>Instant 1-click "Stage to PVW" or "Send Live" cue approval</li>
+                            </ul>
+                        </div>
+                        <div class="feature-mockup">
+                            <div class="mockup-frame">
+                                <div class="mockup-bar">
+                                    <span class="mockup-title">AI SCRIPTURE COPILOT · EN + ID</span>
+                                    <span class="telemetry-pill green">LISTENER ARMED</span>
+                                </div>
+                                <div class="ai-transcript-box">
+                                    <p class="ai-mic-line"><span class="mic-dot"></span> "Mari kita buka bersama di <strong>Yohanes 3 ayat 16</strong>, and also read <strong>Romans 8:28</strong>…"</p>
+                                </div>
+                                <div class="ai-cue-cards" id="ai-cue-cards">
+                                    <div class="ai-cue-card active" data-verse="yohanes">
+                                        <div>
+                                            <span class="lang-tag">ID · TB</span>
+                                            <strong>Yohanes 3:16</strong>
+                                            <p>Karena begitu besar kasih Allah akan dunia ini, sehingga Ia telah mengaruniakan Anak-Nya yang tunggal…</p>
+                                        </div>
+                                        <button type="button" class="desk-btn desk-auto ai-stage-btn">Stage PVW</button>
+                                    </div>
+                                    <div class="ai-cue-card" data-verse="romans">
+                                        <div>
+                                            <span class="lang-tag">EN · NIV</span>
+                                            <strong>Romans 8:28</strong>
+                                            <p>And we know that in all things God works for the good of those who love him…</p>
+                                        </div>
+                                        <button type="button" class="desk-btn desk-cut ai-stage-btn">Stage PVW</button>
+                                    </div>
+                                </div>
+                                <p class="ai-feedback-line" id="ai-feedback-line">Ready — click "Stage PVW" to test instant operator approval.</p>
+                            </div>
+                        </div>
+                    </article>
+
+                    <!-- Panel 5: Hot-Standby Failover & LAN CRDT -->
+                    <article class="feature-panel" id="panel-failover" role="tabpanel" aria-labelledby="tab-failover" hidden>
+                        <div class="feature-info">
+                            <span class="feature-chip">Mission-Critical Redundancy</span>
+                            <h3>Hot-Standby Failover &amp; Conflict-Free LAN CRDT</h3>
+                            <p>Run synchronized Primary and Hot-Standby presentation nodes over local Ethernet with automatic heartbeat monitoring and CRDT state replication — zero internet dependency required during live events.</p>
+                            <ul class="feature-checklist">
+                                <li>Deterministic CRDT merge for slide edits, cues, and show timelines over LAN</li>
+                                <li>Sub-second heartbeat watchdog with automatic Hot-Standby takeover</li>
+                                <li>Zero polling overhead when cluster sync is disabled</li>
+                            </ul>
+                        </div>
+                        <div class="feature-mockup">
+                            <div class="mockup-frame">
+                                <div class="mockup-bar">
+                                    <span class="mockup-title">LAN CLUSTER TOPOLOGY</span>
+                                    <button type="button" class="look-btn" id="simulate-failover-btn">Simulate Failover</button>
+                                </div>
+                                <div class="cluster-grid" id="cluster-grid">
+                                    <div class="cluster-node primary-node" id="node-primary">
+                                        <span class="node-role" id="node-primary-role">PRIMARY · ON AIR</span>
+                                        <strong>FOH-MAIN-01</strong>
+                                        <span class="node-ip">192.168.10.21 · CRDT v42</span>
+                                    </div>
+                                    <div class="cluster-link">
+                                        <span class="heartbeat-badge" id="heartbeat-badge">1.2 ms · SYNCED</span>
+                                    </div>
+                                    <div class="cluster-node standby-node" id="node-standby">
+                                        <span class="node-role" id="node-standby-role">HOT-STANDBY · READY</span>
+                                        <strong>FOH-BACKUP-02</strong>
+                                        <span class="node-ip">192.168.10.22 · CRDT v42</span>
+                                    </div>
+                                </div>
+                                <p class="cluster-log" id="cluster-log">Cluster healthy · CRDT vector clock synchronized across 2 LAN nodes.</p>
+                            </div>
+                        </div>
+                    </article>
+
+                    <!-- Panel 6: RemoteShowPro Android Companion -->
+                    <article class="feature-panel" id="panel-remote" role="tabpanel" aria-labelledby="tab-remote" hidden>
+                        <div class="feature-info">
+                            <span class="feature-chip">Direct APK + Built-in LAN PWA</span>
+                            <h3>RemoteShowPro Android Companion</h3>
+                            <p>Control your entire FreeShowPro desk wirelessly from Android via our direct-install <strong>RemoteShowPro.apk</strong> (with automatic NSD/mDNS server discovery) or any mobile browser on port <code>:5510</code>.</p>
+                            <ul class="feature-checklist">
+                                <li>Full Broadcast ProControls: CUT (0ms), AUTO Dissolve, Audience Looks, Live Message/Ticker</li>
+                                <li>8-Layer Quick Clear buttons &amp; 1-tap Art-Net DMX scene recall</li>
+                                <li>Push-based <code>PRO_STATE</code> updates — 0 IPC/CPU overhead when no phone is connected</li>
+                            </ul>
+                        </div>
+                        <div class="feature-mockup">
+                            <div class="phone-frame">
+                                <div class="phone-notch" aria-hidden="true"></div>
+                                <div class="phone-header">
+                                    <img src="./assets/freeshowpro-logo.svg" alt="" width="22" height="22" />
+                                    <div>
+                                        <strong>RemoteShowPro</strong>
+                                        <span>192.168.10.21:5510 · LAN</span>
+                                    </div>
+                                    <span class="tally-badge pgm">LIVE</span>
+                                </div>
+                                <div class="phone-section">
+                                    <span class="phone-label">BROADCAST SWITCHER</span>
+                                    <div class="phone-btn-row">
+                                        <button type="button" class="desk-btn desk-cut phone-act" data-phone-action="CUT (0ms) executed">CUT 0ms</button>
+                                        <button type="button" class="desk-btn desk-auto phone-act" data-phone-action="AUTO Dissolve triggered">AUTO</button>
+                                    </div>
+                                </div>
+                                <div class="phone-section">
+                                    <span class="phone-label">AUDIENCE LOOKS</span>
+                                    <div class="phone-look-grid">
+                                        <button type="button" class="phone-chip active phone-act" data-phone-action="Look: Sanctuary LIVE">Sanctuary</button>
+                                        <button type="button" class="phone-chip phone-act" data-phone-action="Look: Stream LT LIVE">Stream LT</button>
+                                        <button type="button" class="phone-chip phone-act" data-phone-action="Look: Stage LIVE">Stage</button>
+                                    </div>
+                                </div>
+                                <div class="phone-section">
+                                    <span class="phone-label">8-LAYER QUICK CLEAR</span>
+                                    <div class="phone-clear-grid">
+                                        <button type="button" class="phone-clear phone-act" data-phone-action="Cleared Message layer">Message</button>
+                                        <button type="button" class="phone-clear phone-act" data-phone-action="Cleared Props layer">Props</button>
+                                        <button type="button" class="phone-clear phone-act" data-phone-action="Cleared Mask layer">Mask</button>
+                                        <button type="button" class="phone-clear danger phone-act" data-phone-action="Cleared ALL outputs">Clear All</button>
+                                    </div>
+                                </div>
+                                <div class="phone-toast" id="phone-toast">Connected · Push sync ready</div>
+                            </div>
+                        </div>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <!-- PERFORMANCE AUDIT SECTION -->
+        <section class="section section-alt" id="performance">
+            <div class="container">
+                <div class="section-header">
+                    <span class="eyebrow">Verified Engineering Benchmark</span>
+                    <h2>Lighter Than Stock FreeShow — With 100% Pro Features Active</h2>
+                    <p>Every FreeShowPro subsystem was audited for memory pressure, idle wakeups, and GPU readback overhead so older sanctuary laptops and studio MacBooks stay cool and rock-solid.</p>
+                </div>
+
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <span class="metric-value">0</span>
+                        <h3 class="metric-title">Idle Worker Wakeups</h3>
+                        <p>Strict push-based architecture and gated remote/AI sync ensure zero polling loops and zero idle CPU wakeups.</p>
+                    </div>
+                    <div class="metric-card">
+                        <span class="metric-value">~95%</span>
+                        <h3 class="metric-title">NDI Heap Churn Cut</h3>
+                        <p>Reusable buffer allocation eliminates per-frame GC spikes during continuous 1080p60 NDI video output.</p>
+                    </div>
+                    <div class="metric-card">
+                        <span class="metric-value">15–40%</span>
+                        <h3 class="metric-title">Lower GPU Modal Load</h3>
+                        <p>Eliminated unnecessary backdrop repainting and background compositing passes when dialogs or drawers open.</p>
+                    </div>
+                    <div class="metric-card">
+                        <span class="metric-value">~50%</span>
+                        <h3 class="metric-title">Lower Save Peak RAM</h3>
+                        <p>Streamlined serialization slashes peak heap allocation spikes when saving large multi-show libraries.</p>
+                    </div>
+                    <div class="metric-card">
+                        <span class="metric-value">Metal</span>
+                        <h3 class="metric-title">Hardware GPU Readback</h3>
+                        <p>Native macOS Metal shared-texture OSR capture pipeline with verified hardware compositing and video decode.</p>
+                    </div>
+                    <div class="metric-card">
+                        <span class="metric-value">47 / 47</span>
+                        <h3 class="metric-title">Automated Unit Tests</h3>
+                        <p>5 dedicated Vitest suites covering Pro features, performance guards, failover logic, and RemoteShowPro protocol.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5-WAY COMPARISON TABLE (STRICTLY NO COMPETITOR LOGOS) -->
+        <section class="section" id="comparison">
+            <div class="container">
+                <div class="section-header">
+                    <span class="eyebrow">Transparent Comparison</span>
+                    <h2>How FreeShowPro Compares</h2>
+                    <p>A factual, side-by-side breakdown across features, platforms, licensing, open-source freedom, and UI language localization — with zero marketing fluff.</p>
+                </div>
+
+                <div class="table-wrapper" role="region" aria-label="5-way Presentation Software Comparison Table" tabindex="0">
+                    <table class="comparison-table">
+                        <thead>
+                            <tr>
+                                <th scope="col" class="col-criteria">Kriteria</th>
+                                <th scope="col" class="col-highlight">
+                                    <div class="th-pro-title">
+                                        <img src="./assets/freeshowpro-logo.svg" alt="" width="20" height="20" />
+                                        <span>FreeShowPro v1.0.0-beta</span>
+                                    </div>
+                                    <span class="th-sub">Vibe Dev Lab</span>
+                                </th>
+                                <th scope="col">
+                                    <span>FreeShow (v1.6.8)</span>
+                                    <span class="th-sub">Upstream ChurchApps</span>
+                                </th>
+                                <th scope="col">
+                                    <span>ProPresenter (v22)</span>
+                                    <span class="th-sub">Renewed Vision</span>
+                                </th>
+                                <th scope="col">
+                                    <span>ProPresenter+</span>
+                                    <span class="th-sub">Konsep Ideal</span>
+                                </th>
+                                <th scope="col">
+                                    <span>EasyWorship (6 / 7 / 8)</span>
+                                    <span class="th-sub">EasyWorship</span>
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <th scope="row">Fitur Utama</th>
+                                <td class="col-highlight">
+                                    <strong>8-Layer Stack &amp; Audience Looks</strong>, PVW/PGM T-Bar, GPU Quad Warp &amp; 4-Edge Blend, AI Bilingual EN+ID Copilot, Hot-Standby Failover + LAN CRDT, Art-Net DMX, NDI, <strong>RemoteShowPro APK &amp; PWA</strong>.
+                                </td>
+                                <td>
+                                    Multi-output, Stage Display, NDI, Cloud Sync (ChurchApps), Slide Editor, RemoteShow Web/PWA, MIDI/OSC dasar.
+                                </td>
+                                <td>
+                                    7-Layer Architecture, Audience Looks, Props, Announcements, Edge Blending, Multi-Screen, NDI/SDI, ProPresenter Cloud (50 GB + 2 editor seats).
+                                </td>
+                                <td>
+                                    Konsep ideal open-source menggabungkan ProPresenter v22 + 15 kebutuhan TD/broadcast (PVW/PGM, AI live scripture, edge blending, failover LAN, remote terpadu).
+                                </td>
+                                <td>
+                                    Schedule-based worship deck, Themes, Foldback/Stage display, NDI, Media Store. <strong>EW 8</strong> menambah parity penuh macOS, cross-platform schedule sharing &amp; Planning Beta.
+                                </td>
+                            </tr>
+                            <tr>
+                                <th scope="row">Platform</th>
+                                <td class="col-highlight">
+                                    <strong>Windows (x64 .exe / .msi)</strong>, <strong>macOS Universal (Apple Silicon + Intel .dmg)</strong>, <strong>Linux (.AppImage / .deb / .rpm)</strong>, &amp; <strong>Android (RemoteShowPro.apk + PWA)</strong>.
+                                </td>
+                                <td>
+                                    Windows, macOS, Linux (+ RemoteShow web).
+                                </td>
+                                <td>
+                                    <strong>macOS 13.5 Ventura+</strong> (optimal Apple Silicon) &amp; <strong>Windows 64-bit</strong>. Tidak ada build Linux resmi.
+                                </td>
+                                <td>
+                                    Windows, macOS &amp; Linux (konseptual).
+                                </td>
+                                <td>
+                                    <strong>EW 6:</strong> Discontinued legacy (Win 8.1/10 64-bit).<br />
+                                    <strong>EW 7:</strong> Windows-only (Win 10/11 64-bit).<br />
+                                    <strong>EW 8:</strong> Windows 10/11 + <strong>native macOS 14 Sonoma+ (Apple Silicon M1–M4)</strong>. Tidak ada Linux.
+                                </td>
+                            </tr>
+                            <tr>
+                                <th scope="row">Lisensi / Harga</th>
+                                <td class="col-highlight">
+                                    <span class="pill-good">100% Gratis</span><br />
+                                    GNU GPL v3.0 — unlimited seats, tanpa langganan, tanpa paywall fitur.
+                                </td>
+                                <td>
+                                    <span class="pill-good">100% Gratis</span><br />
+                                    GNU GPL v3.0.
+                                </td>
+                                <td>
+                                    <span class="pill-paid">Subscription / Seat</span><br />
+                                    <strong>$29/bln atau $289/thn</strong> (1 kursi), $189/kursi/thn (2–4), $149/kursi/thn (5–10); tanpa lisensi permanen; trial 14 hari.
+                                </td>
+                                <td>
+                                    <span class="pill-neutral">Konsep / Referensi</span><br />
+                                    Tolok ukur open-source kelas broadcast.
+                                </td>
+                                <td>
+                                    <span class="pill-paid">Campus License (AWA)</span><br />
+                                    1 lokasi fisik berbasis kehadiran: <strong>Basic ~$17.50–$21/bln</strong>, <strong>Premium (+51K+ media) ~$27–$33/bln</strong>; trial 30 hari.
+                                </td>
+                            </tr>
+                            <tr>
+                                <th scope="row">Status Open-Source</th>
+                                <td class="col-highlight">
+                                    <span class="pill-good">Open-Source (GPL-3.0)</span><br />
+                                    Source code publik di GitHub, auditabel, mengembangkan source code FreeShow sesuai GPL-3.0.
+                                </td>
+                                <td>
+                                    <span class="pill-good">Open-Source (GPL-3.0)</span><br />
+                                    Source code publik (ChurchApps/FreeShow).
+                                </td>
+                                <td>
+                                    <span class="pill-closed">Closed-Source</span><br />
+                                    Proprietary.
+                                </td>
+                                <td>
+                                    <span class="pill-neutral">Konsep Referensi</span><br />
+                                    Benchmark konseptual (bukan repositori jadi).
+                                </td>
+                                <td>
+                                    <span class="pill-closed">Closed-Source</span><br />
+                                    Proprietary.
+                                </td>
+                            </tr>
+                            <tr>
+                                <th scope="row">Dukungan Bahasa</th>
+                                <td class="col-highlight">
+                                    <strong>31 Bahasa UI</strong> (termasuk <code>id_ID</code> Bahasa Indonesia &amp; <code>en</code>) + <strong>200+ Alkitab</strong> + <strong>Offline Bilingual EN+ID AI Scripture Listener</strong>.
+                                </td>
+                                <td>
+                                    <strong>31 Bahasa UI</strong> (termasuk <code>id_ID</code>, <code>en</code>, <code>es</code>, <code>zh_CN</code>, <code>ja</code>, <code>ko</code>, <code>ar</code>, dll.) + <strong>200+ Alkitab</strong>.
+                                </td>
+                                <td>
+                                    <strong>10 Bahasa UI</strong> (EN, ES, PT, FR, DE, KO, NO, CS, ZH-CN, RU) — <em>belum termasuk UI Bahasa Indonesia</em>.
+                                </td>
+                                <td>
+                                    Multi-bahasa UI &amp; Alkitab bilingual (target ideal).
+                                </td>
+                                <td>
+                                    <strong>UI khusus Bahasa Inggris</strong> di EW 6/7/8 (+ teks slide Unicode &amp; spell-check) + <strong>90+ plugin Alkitab di 32+ bahasa</strong> (KJV gratis; NIV/ESV/NLT add-on berbayar).
+                                </td>
+                            </tr>
+                            <tr>
+                                <th scope="row">Performa &amp; Audit</th>
+                                <td class="col-highlight">
+                                    <strong>0 idle wakeups</strong>, ~95% NDI heap churn cut, 15–40% lower GPU modal load, ~50% lower save peak RAM, <strong>Metal GPU readback</strong>, <strong>47/47 Vitest</strong>.
+                                </td>
+                                <td>
+                                    Electron standar; ringan untuk workflow dasar tanpa modul broadcast Pro.
+                                </td>
+                                <td>
+                                    Native macOS/Windows engine; butuh lisensi berbayar untuk pembaruan versi.
+                                </td>
+                                <td>
+                                    Target latensi rendah &amp; failover otomatis.
+                                </td>
+                                <td>
+                                    Native Windows (EW 6/7) &amp; Native Windows/macOS (EW 8).
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ALL PLATFORMS DOWNLOAD CENTER + MACOS GATEKEEPER GUIDE -->
+        <section class="section section-alt" id="downloads">
+            <div class="container">
+                <div class="section-header">
+                    <span class="eyebrow">Cross-Platform Distribution</span>
+                    <h2>Download FreeShowPro v1.0.0-beta</h2>
+                    <p>Direct installers for every production machine — plus our native Android RemoteShowPro APK with zero Play Store dependency.</p>
+                </div>
+
+                <div class="download-grid">
+                    <!-- macOS Card -->
+                    <article class="download-card" data-card-os="macos">
+                        <div class="dl-card-top">
+                            <span class="dl-os-badge">macOS</span>
+                            <span class="dl-arch-tag">Universal · Intel + Apple Silicon</span>
+                        </div>
+                        <h3>macOS Universal</h3>
+                        <p>Single universal binary built for Apple Silicon (M1–M4) &amp; Intel Macs with native Metal GPU readback.</p>
+                        <div class="dl-actions">
+                            <a href="https://github.com/vibedevlab-vdl/FreeShowPro/releases" class="btn btn-primary btn-block" data-asset-key="mac-dmg">Download Universal .dmg</a>
+                            <a href="https://github.com/vibedevlab-vdl/FreeShowPro/releases" class="btn btn-ghost btn-block btn-sm" data-asset-key="mac-zip">Download .zip Archive</a>
+                        </div>
+                    </article>
+
+                    <!-- Windows Card -->
+                    <article class="download-card" data-card-os="windows">
+                        <div class="dl-card-top">
+                            <span class="dl-os-badge">Windows</span>
+                            <span class="dl-arch-tag">Windows 10 / 11 · x64</span>
+                        </div>
+                        <h3>Windows Desktop</h3>
+                        <p>Standard NSIS setup wizard or silent enterprise MSI package for church &amp; auditorium AV booths.</p>
+                        <div class="dl-actions">
+                            <a href="https://github.com/vibedevlab-vdl/FreeShowPro/releases" class="btn btn-primary btn-block" data-asset-key="win-exe">Download Installer (.exe)</a>
+                            <a href="https://github.com/vibedevlab-vdl/FreeShowPro/releases" class="btn btn-ghost btn-block btn-sm" data-asset-key="win-msi">Download Enterprise (.msi)</a>
+                        </div>
+                    </article>
+
+                    <!-- Linux Card -->
+                    <article class="download-card" data-card-os="linux">
+                        <div class="dl-card-top">
+                            <span class="dl-os-badge">Linux</span>
+                            <span class="dl-arch-tag">Ubuntu · Debian · Fedora · x64</span>
+                        </div>
+                        <h3>Linux Packages</h3>
+                        <p>Portable AppImage for instant runs, plus native <code>.deb</code> and <code>.rpm</code> packages for Linux AV rigs.</p>
+                        <div class="dl-actions">
+                            <a href="https://github.com/vibedevlab-vdl/FreeShowPro/releases" class="btn btn-primary btn-block" data-asset-key="linux-appimage">Download .AppImage</a>
+                            <div class="dl-dual-row">
+                                <a href="https://github.com/vibedevlab-vdl/FreeShowPro/releases" class="btn btn-ghost btn-sm" data-asset-key="linux-deb">.deb</a>
+                                <a href="https://github.com/vibedevlab-vdl/FreeShowPro/releases" class="btn btn-ghost btn-sm" data-asset-key="linux-rpm">.rpm</a>
+                            </div>
+                        </div>
+                    </article>
+
+                    <!-- Android Card -->
+                    <article class="download-card" data-card-os="android">
+                        <div class="dl-card-top">
+                            <span class="dl-os-badge cyan">Android</span>
+                            <span class="dl-arch-tag">Direct APK · Android 7+</span>
+                        </div>
+                        <h3>RemoteShowPro APK</h3>
+                        <p>Native Studio Dark wireless controller with automatic LAN NSD/mDNS discovery (<code>:5510</code>) — direct sideload install.</p>
+                        <div class="dl-actions">
+                            <a href="https://github.com/vibedevlab-vdl/FreeShowPro/releases" class="btn btn-primary btn-block" data-asset-key="android-apk">Download RemoteShowPro.apk</a>
+                            <span class="dl-note">Also works via browser at <code>http://&lt;PC-IP&gt;:5510</code></span>
+                        </div>
+                    </article>
+                </div>
+
+                <!-- macOS Gatekeeper Manual Bypass Guide -->
+                <details class="gatekeeper-box" id="macos-gatekeeper" open>
+                    <summary class="gatekeeper-summary">
+                        <div class="gatekeeper-summary-left">
+                            <span class="gatekeeper-badge">macOS Install Note</span>
+                            <strong>macOS Gatekeeper Manual Bypass Guide (Open-Source Unsigned Build)</strong>
+                        </div>
+                        <span class="chevron" aria-hidden="true"></span>
+                    </summary>
+                    <div class="gatekeeper-body">
+                        <p>
+                            FreeShowPro is a 100% free open-source community release by <strong>Vibe Dev Lab</strong>. Because official Apple notarization requires a paid <strong>Apple Developer Program (~$99/year)</strong> subscription, macOS Gatekeeper may show <em>"FreeShowPro cannot be opened because the developer cannot be verified"</em> or <em>"is damaged"</em> on first launch after moving the app into <code>/Applications</code>.
+                        </p>
+                        <div class="gatekeeper-steps">
+                            <div class="gk-step">
+                                <h4>Option 1 — Fast Terminal Fix (Recommended)</h4>
+                                <p>After dragging <code>FreeShowPro.app</code> into <code>/Applications</code>, run this command once in Terminal to remove the macOS download quarantine flag:</p>
+                                <div class="code-copy-bar">
+                                    <code id="xattr-cmd">xattr -cr /Applications/FreeShowPro.app</code>
+                                    <button type="button" class="copy-btn" data-copy-target="xattr-cmd">Copy</button>
+                                </div>
+                            </div>
+                            <div class="gk-step">
+                                <h4>Option 2 — System Settings GUI</h4>
+                                <ol>
+                                    <li>Attempt to open <strong>FreeShowPro</strong> from <code>/Applications</code>, then click <strong>Done / Cancel</strong> on the Gatekeeper dialog.</li>
+                                    <li>Open <strong>System Settings → Privacy &amp; Security</strong>.</li>
+                                    <li>Scroll to the Security section and click <strong>Open Anyway</strong> next to FreeShowPro, then authenticate with Touch ID or password.</li>
+                                </ol>
+                            </div>
+                        </div>
+                    </div>
+                </details>
+            </div>
+        </section>
+
+        <!-- DEVELOPER ATTRIBUTION & GPL-3.0 SECTION -->
+        <section class="section" id="open-source">
+            <div class="container">
+                <div class="attribution-card">
+                    <div class="attribution-left">
+                        <img src="./assets/freeshowpro-logo.svg" alt="FreeShowPro PRO Logo" width="64" height="64" />
+                        <div>
+                            <span class="eyebrow">Open-Source Heritage &amp; Licensing</span>
+                            <h2>Built in the Open under GNU GPL v3.0</h2>
+                            <p class="attribution-disclaimer">
+                                "FreeShowPro adalah project dengan mengembangkan source code FreeShow."
+                            </p>
+                            <p class="attribution-text">
+                                Developed and maintained by <a href="https://github.com/vibedevlab-vdl" target="_blank" rel="noopener noreferrer"><strong>Vibe Dev Lab</strong></a>. FreeShowPro builds upon the upstream open-source FreeShow codebase (ChurchApps / Kristoffer Vassbø) and fully respects its copyleft <strong>GNU General Public License v3.0 (GPL-3.0)</strong> terms — keeping all enhancements free, inspectable, and community-owned.
+                            </p>
+                        </div>
+                    </div>
+                    <div class="attribution-links">
+                        <a href="https://github.com/vibedevlab-vdl/FreeShowPro" target="_blank" rel="noopener noreferrer" class="btn btn-primary">GitHub Repository</a>
+                        <a href="https://github.com/vibedevlab-vdl/FreeShowPro/releases" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">All Releases</a>
+                        <a href="https://github.com/vibedevlab-vdl" target="_blank" rel="noopener noreferrer" class="btn btn-ghost">Vibe Dev Lab</a>
+                        <a href="https://github.com/vibedevlab-vdl/FreeShowPro/blob/main/LICENSE" target="_blank" rel="noopener noreferrer" class="btn btn-ghost">GNU GPL v3.0 License</a>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="site-footer">
+        <div class="container footer-inner">
+            <div class="footer-brand">
+                <div class="footer-logo-row">
+                    <img src="./assets/freeshowpro-logo.svg" alt="FreeShowPro Logo" width="28" height="28" />
+                    <span class="wordmark">
+                        <span class="wordmark-main">FreeShow</span>
+                        <span class="pro-badge">PRO</span>
+                    </span>
+                </div>
+                <p class="footer-disclaimer">"FreeShowPro adalah project dengan mengembangkan source code FreeShow."</p>
+                <p class="footer-copy">
+                    Developed by <a href="https://github.com/vibedevlab-vdl" target="_blank" rel="noopener noreferrer">Vibe Dev Lab</a> · Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.en.html" target="_blank" rel="noopener noreferrer">GNU GPL v3.0</a>.
+                </p>
+            </div>
+            <div class="footer-nav">
+                <a href="https://github.com/vibedevlab-vdl/FreeShowPro" target="_blank" rel="noopener noreferrer">Source Code</a>
+                <a href="https://github.com/vibedevlab-vdl/FreeShowPro/releases" target="_blank" rel="noopener noreferrer">Releases</a>
+                <a href="https://github.com/vibedevlab-vdl/FreeShowPro/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">GPL-3.0</a>
+                <a href="https://github.com/vibedevlab-vdl" target="_blank" rel="noopener noreferrer">Vibe Dev Lab</a>
+            </div>
+        </div>
+    </footer>
+
+    <script src="./app.js" defer></script>
+</body>
+</html>

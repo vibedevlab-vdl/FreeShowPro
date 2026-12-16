@@ -9,6 +9,10 @@
     import Center from "../system/Center.svelte"
     import { getVOTD } from "./votd"
 
+    // Official Vibe Dev Lab GitHub profile URL
+    const VIBE_DEV_LAB_GITHUB_URL = "https://github.com/vibedevlab-vdl"
+    const UPSTREAM_FREESHOW_GITHUB_URL = "https://github.com/ChurchApps/FreeShow"
+
     function createProject() {
         // if opened project is empty go to project list (to reduce confusion)
         if ($projects[$activeProject || ""]?.shows?.length === 0) {
@@ -47,8 +51,23 @@
 </script>
 
 <Center class="context #splash">
-    <h1>FreeShow</h1>
-    <p style="opacity: 0.7;">v{$version}</p>
+    <div class="splash-lockup">
+        <img class="splash-logo" src="./assets/freeshowpro-logo.svg" alt="FreeShowPro Logo" draggable={false} />
+        <div class="splash-wordmark-stack">
+            <div class="splash-wordmark-row">
+                <h1 class="splash-brand">FreeShow</h1>
+                <span class="splash-pro-pill">PRO</span>
+            </div>
+            <p class="splash-tagline">PROFESSIONAL PRESENTATION PLATFORM</p>
+        </div>
+    </div>
+    <p class="splash-version">v{$version}</p>
+    <p class="splash-credit">
+        <span>Developed by</span>
+        <Link url={VIBE_DEV_LAB_GITHUB_URL}>Vibe Dev Lab (@vibedevlab-vdl)</Link>
+        <span>· Built on open-source</span>
+        <Link url={UPSTREAM_FREESHOW_GITHUB_URL}>FreeShow</Link>
+    </p>
     {#if $special.splashText}
         <p style="padding-top: 30px">
             {@html extractLinksAndCleanText($special.splashText)}
@@ -99,9 +118,93 @@
 </Center>
 
 <style>
-    h1 {
-        font-size: 4em;
+    .splash-lockup {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 20px;
+        flex-wrap: wrap;
+        margin-bottom: 10px;
+    }
+
+    .splash-logo {
+        width: 96px;
+        height: 96px;
+        object-fit: contain;
+        flex-shrink: 0;
+        filter: drop-shadow(0 8px 20px rgba(56, 189, 248, 0.22));
+    }
+
+    .splash-wordmark-stack {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+    }
+
+    .splash-wordmark-row {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+    }
+
+    h1.splash-brand {
+        font-size: 3.4em;
+        line-height: 1;
         overflow: initial;
+        letter-spacing: -0.03em;
+        color: var(--text);
+        font-weight: 800;
+    }
+
+    .splash-pro-pill {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 7px 18px;
+        border-radius: 999px;
+        background: linear-gradient(135deg, #38bdf8 0%, #3b82f6 52%, #1d4ed8 100%);
+        color: #ffffff;
+        font-size: 1.35em;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        line-height: 1;
+        box-shadow: 0 6px 18px rgba(59, 130, 246, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+    }
+
+    .splash-tagline {
+        font-size: 0.78em;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        color: #94a3b8;
+        text-transform: uppercase;
+    }
+
+    .splash-version {
+        opacity: 0.72;
+        letter-spacing: 0.04em;
+        font-size: 0.9em;
+    }
+
+    .splash-credit {
+        margin-top: 6px;
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        font-size: 0.8em;
+        opacity: 0.65;
+    }
+
+    .splash-credit :global(a) {
+        color: #7dd3fc;
+        opacity: 0.95;
+        text-decoration: none;
+    }
+
+    .splash-credit :global(a:hover) {
+        text-decoration: underline;
     }
 
     p {
@@ -132,18 +235,45 @@
     }
 
     @media screen and (max-height: 500px) {
-        h1 {
-            font-size: 3em;
+        .splash-logo {
+            width: 68px;
+            height: 68px;
+        }
+        h1.splash-brand {
+            font-size: 2.4em;
+        }
+        .splash-pro-pill {
+            font-size: 1em;
+            padding: 5px 13px;
         }
     }
     @media screen and (max-height: 400px) {
-        h1 {
-            font-size: 2em;
+        .splash-logo {
+            width: 52px;
+            height: 52px;
+        }
+        h1.splash-brand {
+            font-size: 1.9em;
+        }
+        .splash-pro-pill {
+            font-size: 0.85em;
+            padding: 4px 10px;
+        }
+        .splash-tagline {
+            font-size: 0.65em;
         }
     }
     @media screen and (max-width: 800px) {
-        h1 {
-            font-size: 2em;
+        .splash-logo {
+            width: 64px;
+            height: 64px;
+        }
+        h1.splash-brand {
+            font-size: 2.1em;
+        }
+        .splash-pro-pill {
+            font-size: 0.92em;
+            padding: 4px 12px;
         }
     }
 </style>

@@ -284,7 +284,9 @@
             </div>
         {:else}
             <div class="empty-hero">
-                <h1 class="hero-title">RemoteShow</h1>
+                <img class="hero-icon" src="icon.png" alt="RemoteShowPro" draggable="false" />
+                <h1 class="hero-title">RemoteShow<span class="hero-pro">Pro</span></h1>
+                <div class="hero-sub">FreeShowPro · Vibe Dev Lab</div>
                 <div class="hero-actions">
                     <button class="hero-row" type="button" on:click={newProjectCTA}>
                         <Icon id="project" size={1.6} />
@@ -359,12 +361,30 @@
         text-align: center;
         padding: 24px;
     }
+    .hero-icon {
+        width: 64px;
+        height: 64px;
+        border-radius: 16px;
+        box-shadow: 0 8px 28px rgba(59, 130, 246, 0.3);
+    }
     .hero-title {
-        font-size: clamp(2.2rem, 4vw, 3.4rem);
+        font-size: clamp(2.1rem, 3.8vw, 3.2rem);
         margin: 0;
-        color: var(--secondary);
-        letter-spacing: 0.4px;
+        padding: 0;
+        color: var(--text);
+        letter-spacing: 0.3px;
         font-weight: 700;
+    }
+    .hero-pro {
+        color: #38bdf8;
+        margin-left: 3px;
+    }
+    .hero-sub {
+        font-size: 0.82rem;
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
+        color: #94a3b8;
+        margin-top: -10px;
     }
     .hero-actions {
         display: flex;

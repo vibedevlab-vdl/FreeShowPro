@@ -6,18 +6,20 @@ import { stopAllChannelRecordings } from "../audio/audioChannelRecorder"
 import { customActionActivation } from "../components/actions/actions"
 import { stopMediaRecorder } from "../components/drawer/live/recorder"
 import { stopAllInteractions } from "../components/drawer/pages/interactions"
-import { clone, keysToID, removeDeleted } from "../components/helpers/array"
+import { clone } from "../components/helpers/array"
 import { isOutCleared, updateSyncedOutputs } from "../components/helpers/output"
 import { sendMain } from "../IPC/main"
 import {
     actionTags,
     actions,
+    activeAudienceLook,
     activePopup,
     activeProject,
     activeScenes,
     ai,
     alertMessage,
     alertUpdates,
+    audienceLooks,
     audioChannelsData,
     audioEffectPresets,
     audioEffects,
@@ -60,6 +62,7 @@ import {
     labelsDisabled,
     language,
     lockedOverlays,
+    maskPresets,
     maxConnections,
     media,
     mediaFolders,
@@ -113,17 +116,20 @@ import {
     usageLog,
     variableTags,
     variables,
-    videoMarkers
+    videoMarkers,
+    volunteerSafeMode
 } from "../stores"
 import type { SaveActions, SaveData, SaveList, SaveListSettings, SaveListSyncedSettings } from "./../../types/Save"
 import { isSyncing, socketDisconnect, syncWithCloud } from "./cloudSync"
 import { newToast, setStatus, startAutosave } from "./common"
 import { syncDrive } from "./drive"
+import { fingerprintProjects, fingerprintShowsCache } from "./performanceGuard"
 import { autoDisableRemoteController, stopRemoteController } from "./remoteController"
 
 let savePromise: Promise<void> | null = null
 let resolveSave: (() => void) | null = null
 let pendingSave: { closeWhenFinished: boolean; customTriggers: SaveActions } | null = null
+const pendingUnsavedTimers: { [key: string]: NodeJS.Timeout } = {}
 
 export function save(closeWhenFinished = false, customTriggers: SaveActions = {}) {
     updateSyncedOutputs()
@@ -215,13 +221,26 @@ export function save(closeWhenFinished = false, customTriggers: SaveActions = {}
         timecode: get(timecode),
         contentProviderData: get(contentProviderData),
         obsData: get(obsData),
-        ai: get(ai)
+        ai: get(ai),
+        audienceLooks: get(audienceLooks),
+        activeAudienceLook: get(activeAudienceLook),
+        maskPresets: get(maskPresets),
+        volunteerSafeMode: get(volunteerSafeMode)
     }
 
     const syncedSettings: { [key: string]: any } = {}
     Object.entries(getSyncedSettings()).forEach(([key, store]) => {
         syncedSettings[key] = get(store)
     })
+
+    // cancel any stale debounced unsaved checks so they can't fire after this save completes
+    for (const key of Object.keys(pendingUnsavedTimers)) {
+        clearTimeout(pendingUnsavedTimers[key])
+        delete pendingUnsavedTimers[key]
+    }
+
+    const deletedShowsSnapshot = [...get(deletedShows)]
+    const renamedShowsSnapshot = [...get(renamedShows)]
 
     const allSavedData: SaveData = {
         // SETTINGS
@@ -241,8 +260,8 @@ export function save(closeWhenFinished = false, customTriggers: SaveActions = {}
         // CACHES SAVED TO MULTIPLE FILES
         showsCache: get(showsCache),
         scripturesCache: get(scripturesCache),
-        deletedShows: get(deletedShows),
-        renamedShows: get(renamedShows),
+        deletedShows: deletedShowsSnapshot,
+        renamedShows: renamedShowsSnapshot,
         // CACHES
         CACHE: { text: get(textCache) },
         HISTORY: { undo: get(undoHistory), redo: get(redoHistory) },
@@ -251,8 +270,6 @@ export function save(closeWhenFinished = false, customTriggers: SaveActions = {}
         closeWhenFinished,
         customTriggers
     }
-
-    const saveData = clone(allSavedData)
 
     deletedShows.set([])
     renamedShows.set([])
@@ -267,7 +284,12 @@ export function save(closeWhenFinished = false, customTriggers: SaveActions = {}
             resolve()
         }
 
-        sendMain(Main.SAVE, saveData)
+        // IPC already performs structured clone; avoid duplicating the entire multi-MB DB in renderer RAM
+        try {
+            sendMain(Main.SAVE, allSavedData)
+        } catch {
+            sendMain(Main.SAVE, clone(allSavedData))
+        }
     }))
 }
 
@@ -392,29 +414,38 @@ export async function closeApp() {
 
 // GET SAVED STATE
 
+const customFingerprintListener: Record<string, (data: any) => string> = {
+    showsCache: (data: Shows) => fingerprintShowsCache(data),
+    projects: (data: Projects) => fingerprintProjects(data)
+}
+
 export function unsavedUpdater() {
-    const cachedValues: { [key: string]: string } = {}
+    // Store compact 16-byte hashes instead of multi-MB JSON strings and never deep-clone showsCache/projects on every edit
+    const cachedHashes: { [key: string]: string } = {}
     const s = { ...saveList, folders, projects, showsCache, stageShows, deletedShows, renamedShows }
 
     let initialized = false
     Object.keys(s).forEach((id) => {
         if (!s[id]) return
 
+        const fingerprintFn = customFingerprintListener[id]
+
         s[id].subscribe((a: any) => {
-            if (customSavedListener[id] && a) {
-                a = customSavedListener[id](clone(a))
-                let stringObj
-                try {
-                    stringObj = JSON.stringify(a)
-                } catch {
-                    return
-                }
-                if (cachedValues[id] === stringObj) return
-
-                cachedValues[id] = stringObj
-            }
-
             if (!initialized) return
+
+            if (fingerprintFn && a) {
+                if (pendingUnsavedTimers[id]) clearTimeout(pendingUnsavedTimers[id])
+                pendingUnsavedTimers[id] = setTimeout(() => {
+                    delete pendingUnsavedTimers[id]
+                    const latest = get(s[id])
+                    if (!latest) return
+                    const hash = fingerprintFn(latest)
+                    if (cachedHashes[id] === hash) return
+                    cachedHashes[id] = hash
+                    saved.set(false)
+                }, 100)
+                return
+            }
 
             saved.set(false)
             if (id === "deletedShows" || id === "renamedShows") {
@@ -422,48 +453,20 @@ export function unsavedUpdater() {
             }
         })
 
-        // set cached custom listener on load
-        let store = get(s[id])
-        if (customSavedListener[id] && store) {
-            store = customSavedListener[id](clone(store))
-            try {
-                cachedValues[id] = JSON.stringify(store)
-            } catch (e) {
-                console.debug("Could not cache custom listener value for:", id, e)
+        // set initial compact fingerprint on load
+        if (fingerprintFn) {
+            const store = get(s[id])
+            if (store) {
+                try {
+                    cachedHashes[id] = fingerprintFn(store)
+                } catch (e) {
+                    console.debug("Could not cache custom listener fingerprint for:", id, e)
+                }
             }
         }
     })
 
     initialized = true
-}
-
-const customSavedListener = {
-    showsCache: (data: Shows) => {
-        if (!data) return data
-        Object.keys(data).forEach((id) => {
-            if (!data[id]?.slides) return
-
-            delete (data[id] as any).timestamps
-            delete (data[id] as any).settings
-
-            Object.values(data[id].slides).forEach((slide) => {
-                if (!slide) return
-                delete slide.id
-            })
-        })
-
-        return data
-    },
-    projects: (data: Projects) => {
-        if (!data) return data
-        removeDeleted(keysToID(data)).forEach((a) => {
-            data[a.id].shows?.map((show) => {
-                delete show.layout
-            })
-        })
-
-        return data
-    }
 }
 
 const saveList: { [key in SaveList]: any } = {
@@ -551,5 +554,9 @@ const saveList: { [key in SaveList]: any } = {
     audioRouting,
     deletedDefaults: null,
     syncedOutputs,
-    ai: ai
+    ai: ai,
+    audienceLooks,
+    activeAudienceLook: null,
+    maskPresets,
+    volunteerSafeMode: null
 }

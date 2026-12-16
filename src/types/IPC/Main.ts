@@ -15,6 +15,10 @@ import type { AIProviderId, AiSetupOptions, EngineStatus } from "../ai/Ai"
 import type { SttEngineOptions } from "../ai/AiSettings"
 import type { ErrorLog, FileFolder, LessonsData, LyricSearchResult, MainFilePaths, Media, MediaCodecInfo, OS, SpotifyState, Subtitle } from "../Main"
 import type { Output } from "../Output"
+import type { CrdtTransportConfig, CrdtTransportStatus } from "../../electron/pro/crdtTransport"
+import type { SystemResourceMetrics } from "../../electron/pro/resourceOptimizer"
+import type { CrdtOperation } from "../../frontend/utils/crdtCollab"
+import type { ArtNetConfig, FailoverConfig, FailoverStatus } from "../ProFeatures"
 import type { Folders, Projects } from "../Projects"
 import type { Dictionary, Resolution, Themes } from "../Settings"
 import type { Overlays, Show, Shows, Templates, TrimmedShows } from "../Show"
@@ -205,7 +209,20 @@ export enum Main {
     AI_GET_STATUS = "AI_GET_STATUS",
     AI_SETUP = "AI_SETUP",
     AI_SET_KEY = "AI_SET_KEY",
-    AI_LLM_COMPLETE = "AI_LLM_COMPLETE"
+    AI_LLM_COMPLETE = "AI_LLM_COMPLETE",
+    // FreeShow Pro (Art-Net DMX & Hot-Standby Failover)
+    PRO_DMX_SEND = "PRO_DMX_SEND",
+    PRO_DMX_LISTEN = "PRO_DMX_LISTEN",
+    PRO_DMX_STATUS = "PRO_DMX_STATUS",
+    PRO_FAILOVER_CONFIG = "PRO_FAILOVER_CONFIG",
+    PRO_FAILOVER_PUSH = "PRO_FAILOVER_PUSH",
+    PRO_FAILOVER_STATUS = "PRO_FAILOVER_STATUS",
+    PRO_SYSTEM_METRICS = "PRO_SYSTEM_METRICS",
+    PRO_TRIM_MEMORY = "PRO_TRIM_MEMORY",
+    PRO_CRDT_START = "PRO_CRDT_START",
+    PRO_CRDT_STOP = "PRO_CRDT_STOP",
+    PRO_CRDT_BROADCAST = "PRO_CRDT_BROADCAST",
+    PRO_CRDT_STATUS = "PRO_CRDT_STATUS"
 }
 
 export interface MainSendPayloads {
@@ -329,6 +346,19 @@ export interface MainSendPayloads {
     [Main.AI_SETUP]: AiSetupOptions
     [Main.AI_SET_KEY]: { providerId: AIProviderId; key: string }
     [Main.AI_LLM_COMPLETE]: { providerId: AIProviderId; model: string; options: { systemPrompt?: string; prompt: string; jsonSchema?: any; temperature?: number; maxTokens?: number } }
+    // FreeShow Pro
+    [Main.PRO_DMX_SEND]: { config: ArtNetConfig; channels: { [ch: number]: number } }
+    [Main.PRO_DMX_LISTEN]: { enabled: boolean; port?: number }
+    [Main.PRO_DMX_STATUS]: undefined
+    [Main.PRO_FAILOVER_CONFIG]: FailoverConfig
+    [Main.PRO_FAILOVER_PUSH]: { snapshot: any }
+    [Main.PRO_FAILOVER_STATUS]: undefined
+    [Main.PRO_SYSTEM_METRICS]: undefined
+    [Main.PRO_TRIM_MEMORY]: { clearHttpCache?: boolean } | undefined
+    [Main.PRO_CRDT_START]: Partial<CrdtTransportConfig>
+    [Main.PRO_CRDT_STOP]: undefined
+    [Main.PRO_CRDT_BROADCAST]: { ops: CrdtOperation[] }
+    [Main.PRO_CRDT_STATUS]: undefined
 }
 
 export interface MainReturnPayloads {
@@ -446,6 +476,19 @@ export interface MainReturnPayloads {
     [Main.AI_SETUP]: Promise<boolean>
     [Main.AI_SET_KEY]: Promise<boolean>
     [Main.AI_LLM_COMPLETE]: Promise<{ text: string; error?: string; code?: string; retryAfter?: number }>
+    // FreeShow Pro
+    [Main.PRO_DMX_SEND]: Promise<{ success: boolean; error?: string; bytesSent?: number }>
+    [Main.PRO_DMX_LISTEN]: { listening: boolean; error?: string }
+    [Main.PRO_DMX_STATUS]: { listening: boolean; lastReceived: { universe: number; channels: number[]; timestamp: number; from: string } | null }
+    [Main.PRO_FAILOVER_CONFIG]: FailoverStatus
+    [Main.PRO_FAILOVER_PUSH]: boolean
+    [Main.PRO_FAILOVER_STATUS]: FailoverStatus
+    [Main.PRO_SYSTEM_METRICS]: SystemResourceMetrics
+    [Main.PRO_TRIM_MEMORY]: Promise<{ trimmed: boolean; memoryBeforeMB: number; memoryAfterMB: number }>
+    [Main.PRO_CRDT_START]: CrdtTransportStatus
+    [Main.PRO_CRDT_STOP]: CrdtTransportStatus
+    [Main.PRO_CRDT_BROADCAST]: boolean
+    [Main.PRO_CRDT_STATUS]: CrdtTransportStatus
 }
 
 ///////////

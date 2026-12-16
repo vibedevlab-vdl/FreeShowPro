@@ -21,6 +21,7 @@
     let TabletDrawerCalendar: any = null
     let TabletDrawerFunctions: any = null
     let Scripture: any = null
+    let ProControls: any = null
 
     // Lazy load components on first access
     $: if (loaded.includes("shows") && !TabletDrawerShows) {
@@ -46,6 +47,9 @@
     }
     $: if (loaded.includes("scripture") && !Scripture) {
         import("../../../pages/Scripture.svelte").then((m) => (Scripture = m.default))
+    }
+    $: if (loaded.includes("pro") && !ProControls) {
+        import("../../../pages/ProControls.svelte").then((m) => (ProControls = m.default))
     }
 </script>
 
@@ -110,6 +114,14 @@
         <div style="display: {id === 'functions' ? 'contents' : 'none'}">
             {#if TabletDrawerFunctions}
                 <svelte:component this={TabletDrawerFunctions} />
+            {/if}
+        </div>
+    {/if}
+
+    {#if loaded.includes("pro")}
+        <div style="height: 100%; overflow: hidden; display: {id === 'pro' ? 'flex' : 'none'}; flex-direction: column;">
+            {#if ProControls}
+                <svelte:component this={ProControls} tablet />
             {/if}
         </div>
     {/if}

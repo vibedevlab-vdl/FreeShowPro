@@ -1,8 +1,9 @@
 <script lang="ts">
     import { slide } from "svelte/transition"
-    import { activeEdit, activePage, activeProfile, activeProject, activeShow, cloudUsers, dictionary, drawSettings, drawTool, os, outputDisplay, outputs, paintCache, profiles, saved, settingsTab, shows } from "../../stores"
+    import { activeAudienceLook, activeEdit, activePage, activePopup, activeProfile, activeProject, activeShow, audienceLooks, cloudUsers, dictionary, drawSettings, drawTool, os, outputDisplay, outputs, paintCache, profiles, saved, settingsTab, shows, volunteerSafeMode } from "../../stores"
     import { getCloudUsers } from "../../utils/cloudSync"
     import { translateText } from "../../utils/language"
+    import { isVolunteerRestricted } from "../../utils/proFeatures"
     import { DEFAULT_DISPLAY_NAME } from "../../utils/SocketHelper"
     import { settingsTabs } from "../../values/tabs"
     import Icon from "../helpers/Icon.svelte"
@@ -17,9 +18,15 @@
     $: showProfile = profile?.access.shows || {}
     $: isLocked = show?.locked || showProfile.global === "read" || showProfile[show?.category || ""] === "read"
 
+    $: volunteerEditLocked = isVolunteerRestricted("edit", $volunteerSafeMode)
+    $: volunteerSettingsLocked = isVolunteerRestricted("settings", $volunteerSafeMode)
+    $: volunteerLooksLocked = isVolunteerRestricted("looks", $volunteerSafeMode)
+
     // && !$editHistory.length
-    $: editDisabled = $activeEdit.id && ($activeEdit.type || "show") !== "show" ? false : $activeShow && ($activeShow?.type || "show") === "show" ? isLocked : $activeShow?.type === "pdf" || !$activeShow?.id
+    $: editDisabled = volunteerEditLocked || ($activeEdit.id && ($activeEdit.type || "show") !== "show" ? false : $activeShow && ($activeShow?.type || "show") === "show" ? isLocked : $activeShow?.type === "pdf" || !$activeShow?.id)
     $: physicalOutputWindows = Object.values($outputs).filter((a) => a.enabled && !a.invisible)
+    $: activeLookObj = $activeAudienceLook ? $audienceLooks[$activeAudienceLook] : null
+    $: anyProLayerLive = Object.values($outputs).some((o) => o?.out?.message || o?.out?.mask || o?.out?.announcement || (o?.out?.props && o.out.props.length > 0))
 
     let confirm = false
     let disableClick = false
@@ -58,7 +65,7 @@
 
     let settingsDisabled = false
     $: profile = $profiles[$activeProfile || ""]
-    $: settingsDisabled = Object.keys(profile?.access.settings || {}).length >= settingsTabs.length
+    $: settingsDisabled = volunteerSettingsLocked || Object.keys(profile?.access.settings || {}).length >= settingsTabs.length
 
     $: noPhysicalOutputWindows = (!$outputDisplay && !physicalOutputWindows.length) || disableClick
 
@@ -101,11 +108,11 @@
             <div class="unsaved" />
         {/if}
         <!-- logo -->
-        <h1 style="align-self: center;width: 100%;padding: 0px 10px;text-align: center;font-size: 1.8em;">FreeShow</h1>
-        <!-- <div class="logo">
-            <img style="height: 35px;" src="./import-logos/freeshow.webp" alt="FreeShow-logo" draggable={false} />
-            <h1 style="color: var(--text);font-size: 1.7em;">FreeShow</h1>
-        </div> -->
+        <div class="brand-title" class:mac-inset={$os.platform === "darwin"}>
+            <img class="brand-icon" src="./assets/freeshowpro-logo.svg" alt="FreeShowPro Logo" draggable={false} />
+            <span class="brand-wordmark">FreeShow</span>
+            <span class="brand-pro-pill">PRO</span>
+        </div>
     </span>
     <span>
         <TopButton id="show" />
@@ -113,6 +120,71 @@
         <TopButton id="stage" />
     </span>
     <span style="width: var(--navigation-width);justify-content: flex-end;">
+        {#if !volunteerEditLocked}
+            <Button
+                title="Reflow Editor, Missing Font Alerts & Text Animations"
+                disabled={!$activeShow?.id}
+                on:click={() => activePopup.set("reflow_editor")}
+            >
+                <Icon id="lyrics" size={1.2} white />
+            </Button>
+        {/if}
+        {#if !volunteerSettingsLocked}
+            <Button
+                title="Projection Mapping (4-Corner Quad Warp) & LUT Color Grading"
+                on:click={() => activePopup.set("projection_mapping")}
+            >
+                <Icon id="transform" size={1.2} white />
+            </Button>
+            <Button
+                title="Pro Show Control (Art-Net DMX Lighting, Hot-Standby Failover & Companion API)"
+                on:click={() => activePopup.set("show_control_pro")}
+            >
+                <Icon id="light" size={1.2} white />
+            </Button>
+        {/if}
+        {#if !volunteerLooksLocked}
+            <Button
+                title={activeLookObj ? `Audience Looks — Active: ${activeLookObj.name}` : "Audience Looks (8-Layer Routing)"}
+                style={activeLookObj ? `border-bottom: 2px solid ${activeLookObj.color || "var(--secondary)"};` : ""}
+                on:click={() => activePopup.set("audience_looks")}
+            >
+                <Icon id="display_settings" size={1.25} white />
+            </Button>
+        {/if}
+        <Button
+            title="Live 8-Layer Hub (Messages, Props, Masks & Announcements)"
+            red={anyProLayerLive}
+            on:click={() => activePopup.set("live_layers")}
+        >
+            <Icon id="message" size={1.25} white />
+        </Button>
+        <Button
+            title="AI Live Copilot (Lyrics Auto-Follow, Live Captions, Cue Simulator & CRDT Sync)"
+            on:click={() => activePopup.set("pro_copilot")}
+        >
+            <Icon id="stars" size={1.25} white />
+        </Button>
+        <Button
+            title="System Performance & Resource Optimizer (CPU / RAM / GPU)"
+            on:click={() => activePopup.set("performance_monitor")}
+        >
+            <Icon id="test" size={1.2} white />
+        </Button>
+        <Button
+            title="Pre-Show Flight Check"
+            on:click={() => activePopup.set("flight_check")}
+        >
+            <Icon id="check" size={1.25} white />
+        </Button>
+        <Button
+            title={$volunteerSafeMode.enabled ? "Volunteer Safe Mode ACTIVE (Click to Unlock)" : "Enable Volunteer Safe Mode"}
+            style={$volunteerSafeMode.enabled ? "background-color: rgba(16, 185, 129, 0.25); border-bottom: 2px solid #10b981;" : ""}
+            on:click={() => activePopup.set("volunteer_mode")}
+        >
+            <Icon id={$volunteerSafeMode.enabled ? "lock" : "protected"} size={1.25} white />
+        </Button>
+
         <TopButton id="draw" red={$drawTool === "fill" || ($drawTool === "zoom" && $drawSettings.zoom?.size !== 100) || !!($drawTool === "paint" && $paintCache?.length)} hideLabel />
         {#if !settingsDisabled}
             <TopButton id="settings" hideLabel />
@@ -209,6 +281,50 @@
         height: 100%;
         width: 5px;
         background-color: var(--red);
+    }
+
+    .brand-title {
+        align-self: center;
+        width: 100%;
+        padding: 0px 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+    }
+
+    .brand-title.mac-inset {
+        padding-left: 62px;
+    }
+
+    .brand-icon {
+        width: 28px;
+        height: 28px;
+        object-fit: contain;
+        flex-shrink: 0;
+    }
+
+    .brand-wordmark {
+        font-size: 1.32em;
+        font-weight: 800;
+        letter-spacing: -0.025em;
+        color: var(--text);
+        line-height: 1;
+    }
+
+    .brand-pro-pill {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 3px 7px;
+        border-radius: 999px;
+        background: linear-gradient(135deg, #38bdf8 0%, #3b82f6 52%, #1d4ed8 100%);
+        color: #ffffff;
+        font-size: 0.66em;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        line-height: 1;
+        box-shadow: 0 2px 6px rgba(59, 130, 246, 0.35);
     }
 
     /* .logo {

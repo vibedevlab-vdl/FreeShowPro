@@ -13,7 +13,7 @@
     const maxHeight = 800
 
     // Tab configuration
-    const DRAWER_TABS = ["shows", "audio", "overlays", "templates", "scripture", "functions"] as const
+    const DRAWER_TABS = ["shows", "audio", "overlays", "templates", "scripture", "functions", "pro"] as const
 
     $: height = $drawer.height ?? defaultHeight
 
@@ -155,8 +155,8 @@
                         openDrawerTab(tabId)
                     }}
                 >
-                    <Icon id={tabId} size={1.3} white={$activeDrawerTab === tabId} />
-                    <span>{translate(`tabs.${tabId}`, $dictionary)}</span>
+                    <Icon id={tabId === "pro" ? "trigger" : tabId} size={1.3} white={$activeDrawerTab === tabId} />
+                    <span>{translate(`tabs.${tabId}`, $dictionary, tabId === "pro" ? "Pro" : "")}</span>
                 </MaterialButton>
             {/each}
         </span>
@@ -186,7 +186,7 @@
     </div>
 
     <div class="content">
-        {#if $activeDrawerTab !== "audio"}
+        {#if $activeDrawerTab !== "audio" && $activeDrawerTab !== "pro"}
             <Resizeable id="leftPanelDrawer">
                 <TabletDrawerNavigation id={$activeDrawerTab} />
             </Resizeable>

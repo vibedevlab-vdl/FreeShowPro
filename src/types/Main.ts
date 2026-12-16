@@ -493,6 +493,15 @@ export type Popups =
     | "node_options"
     | "ai_model_manager"
     | "ai_chat"
+    | "audience_looks"
+    | "live_layers"
+    | "flight_check"
+    | "volunteer_mode"
+    | "reflow_editor"
+    | "projection_mapping"
+    | "show_control_pro"
+    | "pro_copilot"
+    | "performance_monitor"
 
 export type DefaultProjectNames = "date" | "today" | "sunday" | "week" | "custom" | "blank"
 

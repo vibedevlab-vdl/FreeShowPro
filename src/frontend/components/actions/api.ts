@@ -1,3 +1,4 @@
+import { get } from "svelte/store"
 import type { ChatPayload } from "../../../types/Chat"
 import { Main } from "../../../types/IPC/Main"
 import type { MidiValues, TransitionType } from "../../../types/Show"
@@ -7,7 +8,8 @@ import { AudioPlayer } from "../../audio/audioPlayer"
 import { AudioPlaylist } from "../../audio/audioPlaylist"
 import { markItemsAsPlayed } from "../../converters/project"
 import { sendMain } from "../../IPC/main"
-import { slideTimelineSpeedMultiplier } from "../../stores"
+import { artnetConfig, dmxScenes, slideTimelineSpeedMultiplier } from "../../stores"
+import { applyAudienceLook, clearLiveMessage, clearOutputMask, clearProps, setLiveMessage, setOutputMask, takePreviewToProgram, toggleProp } from "../../utils/proFeatures"
 import { getChatMessages, receiveChatMessage } from "../chat/chat"
 import { transposeText } from "../../utils/chordTranspose"
 import { triggerFunction } from "../../utils/common"
@@ -448,7 +450,24 @@ export const API_ACTIONS = {
 
     // CHAT
     send_chat_message: (data: ChatPayload) => receiveChatMessage(data),
-    get_chat_messages: () => getChatMessages()
+    get_chat_messages: () => getChatMessages(),
+
+    // FREESHOW PRO (ProPresenter+ Actions for Companion / Stream Deck / OSC / MIDI / Macros)
+    apply_audience_look: (data: API_id) => applyAudienceLook(data.id),
+    set_live_message: (data: { text: string; position?: "top" | "bottom" | "center"; ticker?: boolean }) => setLiveMessage(data),
+    clear_live_message: () => clearLiveMessage(),
+    toggle_prop: (data: API_id) => toggleProp(data.id),
+    clear_props: () => clearProps(),
+    set_output_mask: (data: any) => setOutputMask(data),
+    clear_output_mask: () => clearOutputMask(),
+    broadcast_take_cut: () => takePreviewToProgram("cut"),
+    broadcast_take_auto: () => takePreviewToProgram("auto"),
+    send_dmx_scene: (data: API_id) => {
+        const scene = get(dmxScenes)[data.id]
+        if (!scene) return false
+        sendMain(Main.PRO_DMX_SEND, { config: { ...get(artnetConfig), universe: scene.universe }, channels: scene.channels })
+        return true
+    }
 }
 
 /// RECEIVER / SENDER ///

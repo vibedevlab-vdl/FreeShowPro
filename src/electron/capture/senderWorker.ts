@@ -12,8 +12,10 @@ if (!parentPort) throw new Error("A sender worker must be run as a worker_thread
 const port = parentPort
 
 const BYTES_PER_FLOAT32 = 4
-const CONNECTION_POLL_INTERVAL_MS = 250
+const CONNECTION_POLL_INTERVAL_MS = 500
 const TIMECODE_DIVISOR = BigInt(100)
+const CAP_STATS = !!process.env.FS_CAP_STATS
+const MAX_PACER_POOL_PER_OWNER = 4
 
 const timeStart = BigInt(Date.now()) * BigInt(1e6) - process.hrtime.bigint()
 
@@ -182,7 +184,18 @@ function stopSender(id: string) {
         s.lastPace = undefined
     }
     delete pacerPools[id] // renderer's pacer free list (members never own one); unreturned bufs just GC
+    // also release sub-key pools (${id}#m, ${id}#t0, ${id}#ndi, etc.) so 4K buffers aren't pinned after stop
+    const subPrefix = `${id}#`
+    for (const key of Object.keys(pacerPools)) {
+        if (key.startsWith(subPrefix)) delete pacerPools[key]
+    }
+    stageScratch.delete(id)
+    thumbScratch.delete(id)
     delete SENDERS[id]
+    if (Object.keys(SENDERS).length === 0) {
+        uyvyScratch = null
+        uyvaScratch = null
+    }
     releaseReadbackResources(id)
 }
 
@@ -287,7 +300,7 @@ function releasePacerRef(pb: PacerBuf) {
     pb.refs--
     if (pb.refs > 0) return
     const pool = pacerPools[pb.owner]
-    if (pool && !pool.includes(pb.buf)) pool.push(pb.buf)
+    if (pool && pool.length < MAX_PACER_POOL_PER_OWNER && !pool.includes(pb.buf)) pool.push(pb.buf)
 }
 
 function startPacer(id: string) {
@@ -374,21 +387,27 @@ export type CaptureOpts = { size: FrameSize; ratio: number; framerate: number; m
 
 // reads the output's shared GPU texture back, then fans that one readback out to every output sharing
 // the render, each at its own framerate
+// Reusable scratch conversion buffers (eliminates multi-MB per-frame GC churn on CPU fallback path)
+let uyvyScratch: Buffer | null = null
+let uyvaScratch: Buffer | null = null
+
 // BGRA -> UYVY 4:2:2, BT.601 full range, fixed point (coefficients x256)
 function bgraToUyvy(bgra: Buffer, width: number, height: number): Buffer {
-    const out = Buffer.allocUnsafe(width * 2 * height)
+    const needed = width * 2 * height
+    if (!uyvyScratch || uyvyScratch.length !== needed) uyvyScratch = Buffer.allocUnsafe(needed)
+    const out = uyvyScratch
     const rowIn = width * 4
     const rowOut = width * 2
     for (let y = 0; y < height; y++) {
         let si = y * rowIn
         let di = y * rowOut
         for (let x = 0; x < width; x += 2) {
-            const b0 = bgra[si];
-                const g0 = bgra[si + 1];
-                const r0 = bgra[si + 2]
-            const b1 = bgra[si + 4];
-                const g1 = bgra[si + 5];
-                const r1 = bgra[si + 6]
+            const b0 = bgra[si]
+            const g0 = bgra[si + 1]
+            const r0 = bgra[si + 2]
+            const b1 = bgra[si + 4]
+            const g1 = bgra[si + 5]
+            const r1 = bgra[si + 6]
             const u = ((-43 * r0 - 85 * g0 + 128 * b0) >> 8) + 128
             const v = ((128 * r0 - 107 * g0 - 21 * b0) >> 8) + 128
             out[di] = u < 0 ? 0 : u > 255 ? 255 : u // U
@@ -405,7 +424,9 @@ function bgraToUyvy(bgra: Buffer, width: number, height: number): Buffer {
 // BGRA -> UYVA: UYVY plane (width*2*height) followed by a full-res alpha plane (width*height)
 function bgraToUyva(bgra: Buffer, width: number, height: number): Buffer {
     const uyvySize = width * 2 * height
-    const out = Buffer.allocUnsafe(uyvySize + width * height)
+    const needed = uyvySize + width * height
+    if (!uyvaScratch || uyvaScratch.length !== needed) uyvaScratch = Buffer.allocUnsafe(needed)
+    const out = uyvaScratch
     const rowIn = width * 4
     const rowUyvy = width * 2
     for (let y = 0; y < height; y++) {
@@ -413,14 +434,14 @@ function bgraToUyva(bgra: Buffer, width: number, height: number): Buffer {
         let di = y * rowUyvy
         let ai = uyvySize + y * width
         for (let x = 0; x < width; x += 2) {
-            const b0 = bgra[si];
-                const g0 = bgra[si + 1];
-                const r0 = bgra[si + 2];
-                const a0 = bgra[si + 3]
-            const b1 = bgra[si + 4];
-                const g1 = bgra[si + 5];
-                const r1 = bgra[si + 6];
-                const a1 = bgra[si + 7]
+            const b0 = bgra[si]
+            const g0 = bgra[si + 1]
+            const r0 = bgra[si + 2]
+            const a0 = bgra[si + 3]
+            const b1 = bgra[si + 4]
+            const g1 = bgra[si + 5]
+            const r1 = bgra[si + 6]
+            const a1 = bgra[si + 7]
             const u = ((-43 * r0 - 85 * g0 + 128 * b0) >> 8) + 128
             const v = ((128 * r0 - 107 * g0 - 21 * b0) >> 8) + 128
             out[di] = u < 0 ? 0 : u > 255 ? 255 : u // U
@@ -449,6 +470,9 @@ function loadJpegTurbo() {
     return jpegTurboModule || null
 }
 
+const stageScratch = new Map<string, Buffer>()
+const thumbScratch = new Map<string, Buffer>()
+
 function encodeStageFrame(id: string, members: string[], rgba: Buffer, cfg: { width: number; height: number; quality: number; intervalMs: number }) {
     const jpegTurbo = loadJpegTurbo()
     if (!jpegTurbo || stageBusy.has(id)) return
@@ -456,8 +480,13 @@ function encodeStageFrame(id: string, members: string[], rgba: Buffer, cfg: { wi
     if (now - (stageLastAt[id] || 0) < cfg.intervalMs) return
     stageLastAt[id] = now
     stageBusy.add(id)
-    // the frame buffer is recycled as soon as this returns, and the encode is asynchronous
-    const owned = Buffer.from(rgba)
+    // reuse per-id scratch buffer since stageBusy guarantees single in-flight encode per output
+    let owned = stageScratch.get(id)
+    if (!owned || owned.length !== rgba.length) {
+        owned = Buffer.allocUnsafe(rgba.length)
+        stageScratch.set(id, owned)
+    }
+    rgba.copy(owned, 0, 0, rgba.length)
     jpegTurbo
         .compress(owned, { format: jpegTurbo.FORMAT_RGBA, width: cfg.width, height: cfg.height, quality: cfg.quality })
         .then((jpeg: Buffer) => {
@@ -471,7 +500,12 @@ function encodeThumbFrame(id: string, rgba: Buffer, cfg: { width: number; height
     const jpegTurbo = loadJpegTurbo()
     if (!jpegTurbo || thumbBusy.has(id)) return
     thumbBusy.add(id)
-    const owned = Buffer.from(rgba)
+    let owned = thumbScratch.get(id)
+    if (!owned || owned.length !== rgba.length) {
+        owned = Buffer.allocUnsafe(rgba.length)
+        thumbScratch.set(id, owned)
+    }
+    rgba.copy(owned, 0, 0, rgba.length)
     jpegTurbo
         .compress(owned, { format: jpegTurbo.FORMAT_RGBA, width: cfg.width, height: cfg.height, quality: cfg.quality })
         .then((jpeg: Buffer) => {
@@ -901,7 +935,7 @@ async function captureAndSend(id: string, source: any, opts: { pipe?: number; si
             for (const m of members) server.deliver(m, "PREVIEW", m, frame, now, true)
         }
 
-        const tFan = performance.now()
+        const tFan = CAP_STATS ? performance.now() : 0
         type FrameBuf = { pbuf: PacerBuf; width: number; height: number; format: number }
         const convertBgra = (bgra: Buffer, w: number, h: number, f: number): Buffer => {
             ruleViolation("cpu-frame", "worker convert format " + f)
@@ -912,11 +946,13 @@ async function captureAndSend(id: string, source: any, opts: { pipe?: number; si
             return bgra
         }
         const intoPacerBuf = (owner: string, data: Buffer): PacerBuf => {
-            const tCopy = performance.now()
+            const tCopy = CAP_STATS ? performance.now() : 0
             const pb = acquirePacerBuf(owner, data.length)
             data.copy(pb.buf, 0, 0, data.length)
-            loopDiag.copyMs += performance.now() - tCopy
-            loopDiag.copyN++
+            if (CAP_STATS) {
+                loopDiag.copyMs += performance.now() - tCopy
+                loopDiag.copyN++
+            }
             heldBufs.push(pb)
             return pb
         }
@@ -1108,7 +1144,7 @@ async function captureAndSend(id: string, source: any, opts: { pipe?: number; si
             if (ti >= 0) encodeStageFrame(id, members, targetBufs[ti].pbuf.buf.subarray(0, cfg.width * cfg.height * 4), cfg)
         }
 
-        loopDiag.fanMs += performance.now() - tFan
+        if (CAP_STATS) loopDiag.fanMs += performance.now() - tFan
         if (tl) tl.enq = Date.now() // pacer enqueue complete (memcpy + fan-out done) — nonzero = clean path
     } catch (err) {
         console.error("Worker readback error:", err)
@@ -1118,7 +1154,7 @@ async function captureAndSend(id: string, source: any, opts: { pipe?: number; si
         for (const pb of heldBufs) {
             if (queued.has(pb) || pb.refs !== 0) continue
             const pool = pacerPools[pb.owner]
-            if (pool && !pool.includes(pb.buf)) pool.push(pb.buf)
+            if (pool && pool.length < MAX_PACER_POOL_PER_OWNER && !pool.includes(pb.buf)) pool.push(pb.buf)
         }
         if (layerBuf) layerBuf.inUse = false
         releaseTexture() // safety: ensure the texture is released even on error
@@ -1251,14 +1287,28 @@ export function runSenderWorker(adapters: SenderAdapter[]) {
     setRtmpStatsListener((outputId, stats) => port.postMessage({ type: "rtmpStats", outputId, stats }))
     setRtmpNoticeListener((message) => port.postMessage({ type: "rtmpNotice", message }))
     const rtmpStopWatch = new Set<string>()
-    setInterval(() => {
-        // the engine stops on its own when destinations vanish or the encoder gives up: tell main
-        for (const id of [...rtmpStopWatch]) {
-            if (RtmpStreamer.isRunning(id)) continue
-            rtmpStopWatch.delete(id)
-            port.postMessage({ type: "rtmpStopped", outputId: id })
+    let rtmpWatchTimer: NodeJS.Timeout | null = null
+    const ensureRtmpWatchTimer = () => {
+        if (rtmpWatchTimer || rtmpStopWatch.size === 0) return
+        rtmpWatchTimer = setInterval(() => {
+            // the engine stops on its own when destinations vanish or the encoder gives up: tell main
+            for (const id of [...rtmpStopWatch]) {
+                if (RtmpStreamer.isRunning(id)) continue
+                rtmpStopWatch.delete(id)
+                port.postMessage({ type: "rtmpStopped", outputId: id })
+            }
+            if (rtmpStopWatch.size === 0 && rtmpWatchTimer) {
+                clearInterval(rtmpWatchTimer)
+                rtmpWatchTimer = null
+            }
+        }, 1000)
+    }
+    const stopRtmpWatchTimerIfIdle = () => {
+        if (rtmpStopWatch.size === 0 && rtmpWatchTimer) {
+            clearInterval(rtmpWatchTimer)
+            rtmpWatchTimer = null
         }
-    }, 1000)
+    }
 
     // Blackmagic output (BlackmagicBridge on main mirrors its state)
     const bmdReportState = (outputId: string) => {
@@ -1267,9 +1317,32 @@ export function runSenderWorker(adapters: SenderAdapter[]) {
         const rate = Array.isArray(d?.playback?.frameRate) && d.playback.frameRate[0] > 0 ? d.playback.frameRate[1] / d.playback.frameRate[0] : d?.displayMode ? BlackmagicSender.getAccurateFrameRate(d.displayMode) : 0
         port.postMessage({ type: "bmdState", outputId, ready: !!d?.playback, displayMode: d?.displayMode || "", pixelFormat: d?.pixelFormat || "", enableKeying: !!d?.enableKeying, colorSpace: d?.colorSpace || "", targetSize: d?.targetSize || null, stable: BlackmagicSender.isDeviceStable(outputId), framerate: rate })
     }
-    setInterval(() => {
-        if (Object.keys(BlackmagicSender.playbackData).length) port.postMessage({ type: "bmdAudioQueued", length: BlackmagicSender.audioQueueLength })
-    }, 250)
+    // On-demand 250ms BMD audio queue reporter: zero idle worker wakeups when Blackmagic is unused
+    let bmdAudioTimer: NodeJS.Timeout | null = null
+    let lastReportedBmdAudioLen = -1
+    const ensureBmdAudioTimer = () => {
+        if (bmdAudioTimer) return
+        bmdAudioTimer = setInterval(() => {
+            if (!Object.keys(BlackmagicSender.playbackData).length) {
+                clearInterval(bmdAudioTimer!)
+                bmdAudioTimer = null
+                lastReportedBmdAudioLen = -1
+                return
+            }
+            const len = BlackmagicSender.audioQueueLength
+            if (len !== lastReportedBmdAudioLen || len > 0) {
+                lastReportedBmdAudioLen = len
+                port.postMessage({ type: "bmdAudioQueued", length: len })
+            }
+        }, 250)
+    }
+    const stopBmdAudioTimerIfIdle = () => {
+        if (!Object.keys(BlackmagicSender.playbackData).length && bmdAudioTimer) {
+            clearInterval(bmdAudioTimer)
+            bmdAudioTimer = null
+            lastReportedBmdAudioLen = -1
+        }
+    }
 
     port.on("message", (msg: any) => {
         switch (msg?.type) {
@@ -1332,15 +1405,18 @@ export function runSenderWorker(adapters: SenderAdapter[]) {
                 break
             case "rtmpUpdate":
                 rtmpStopWatch.add(msg.outputId)
+                ensureRtmpWatchTimer()
                 RtmpStreamer.update(msg.outputId, msg.config, msg.destinations, { ffmpegPath: msg.ffmpegPath, encoderId: msg.encoderId })
                 if (RtmpStreamer.isRunning(msg.outputId)) port.postMessage({ type: "rtmpReady", outputId: msg.outputId })
                 break
             case "rtmpStop":
                 rtmpStopWatch.delete(msg.outputId)
+                stopRtmpWatchTimerIfIdle()
                 RtmpStreamer.stop(msg.outputId)
                 break
             case "rtmpStopAll":
                 rtmpStopWatch.clear()
+                stopRtmpWatchTimerIfIdle()
                 RtmpStreamer.stopAll()
                 break
             case "rtmpAudio":
@@ -1354,7 +1430,10 @@ export function runSenderWorker(adapters: SenderAdapter[]) {
                 const osrMod = loadOsrCapture()
                 if (osrMod && typeof osrMod.convertBgraToCard === "function") BlackmagicSender.nativeCardConvert = (frame, w, h, f, into) => osrMod.convertBgraToCard(frame, w, h, f, into)
                 void BlackmagicSender.initialize(msg.outputId, msg.deviceIndex, msg.displayMode, msg.pixelFormat, msg.enableKeying, msg.audioChannels, msg.colorSpace).then(
-                    () => bmdReportState(msg.outputId),
+                    () => {
+                        ensureBmdAudioTimer()
+                        bmdReportState(msg.outputId)
+                    },
                     (err) => {
                         console.error("Blackmagic init failed:", err)
                         bmdReportState(msg.outputId)
@@ -1365,15 +1444,18 @@ export function runSenderWorker(adapters: SenderAdapter[]) {
             case "bmdStop":
                 bmdForget(msg.outputId)
                 BlackmagicSender.stop(msg.outputId)
+                stopBmdAudioTimerIfIdle()
                 bmdReportState(msg.outputId)
                 break
             case "bmdStopAll":
                 bmdForget()
                 BlackmagicSender.stopAll()
+                stopBmdAudioTimerIfIdle()
                 break
             case "bmdShutdown":
                 bmdForget()
                 BlackmagicSender.shutdown()
+                stopBmdAudioTimerIfIdle()
                 break
             case "bmdReset":
                 BlackmagicSender.resetProblematicDevice(msg.outputId)

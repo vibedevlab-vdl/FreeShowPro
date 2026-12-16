@@ -1,5 +1,7 @@
 import type { ICommonTagsResult } from "music-metadata"
 import type { ContentProviderId } from "../../electron/contentProviders/base/types"
+import type { CrdtOperation } from "../../frontend/utils/crdtCollab"
+import type { FailoverStatus } from "../ProFeatures"
 import type { RtmpStatus, StreamStats } from "../Output"
 import type { TrimmedShows } from "../Show"
 
@@ -41,7 +43,10 @@ export enum ToMain {
     OPEN_FOLDER2 = "OPEN_FOLDER2",
     OPEN_FILE2 = "OPEN_FILE2",
     RECEIVE_MIDI2 = "RECEIVE_MIDI2",
-    HID_DATA = "HID_DATA"
+    HID_DATA = "HID_DATA",
+    // FreeShowPro Live LAN Sync & Auto-Failover
+    PRO_CRDT_OPS = "PRO_CRDT_OPS",
+    PRO_FAILOVER_EVENT = "PRO_FAILOVER_EVENT"
 }
 export interface ToMainSendPayloads {
     [ToMain.ALERT]: string
@@ -82,6 +87,8 @@ export interface ToMainSendPayloads {
     [ToMain.AI_STATUS]: { state: "listening" | "stopped" | "error"; message?: string }
     [ToMain.AI_TRANSCRIPT]: { text: string; interim?: boolean; startMs?: number; endMs?: number; language?: string; music?: boolean; utteranceEnd?: boolean; confidence?: number; glue?: boolean }
     [ToMain.HID_DATA]: { path?: string; data: number[] }
+    [ToMain.PRO_CRDT_OPS]: { ops: CrdtOperation[]; from: string; peerId: string }
+    [ToMain.PRO_FAILOVER_EVENT]: FailoverStatus
 }
 
 export interface ToMainReturnPayloads {

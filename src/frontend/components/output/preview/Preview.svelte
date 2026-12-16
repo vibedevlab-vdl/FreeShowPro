@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { onDestroy } from "svelte"
     import { actions, activePage, activePopup, activeShow, activeTimers, contextActive, groups, guideActive, isOptimizedMode, outLocked, outputs, overlayTimers, playingAudio, playingMetronome, resized, slideTimers, special } from "../../../stores"
     import { DEFAULT_WIDTH, isDarkTheme } from "../../../utils/common"
     import { formatSearch } from "../../../utils/search"
@@ -22,6 +23,7 @@
     import Overlay from "../tools/Overlay.svelte"
     import Show from "../tools/Show.svelte"
     import TimerControls from "../tools/TimerControls.svelte"
+    import BroadcastBar from "./BroadcastBar.svelte"
     import ClearButtons from "./ClearButtons.svelte"
     import IcecastStatus from "./IcecastStatus.svelte"
     import MultiOutputs from "./MultiOutputs.svelte"
@@ -171,12 +173,12 @@
         setOutput("slide", { id: $activeShow?.id, layout: _show().get("settings.activeLayout"), index, line: 0 })
     }
 
-    // active menu
+    // active menu (lazy short-circuit avoids evaluating all 5 output scans when an earlier layer matches)
     let activeClear: string | null = null
     let autoChange = true
     $: if (outputId) autoChange = true
-    $: if (autoChange && ($outputs || $overlayTimers || $activeTimers || $playingMetronome)) {
-        let active = getActiveClear(!isOutCleared("transition"), Object.keys($playingAudio).length || $playingMetronome, !isOutCleared("overlays") || !isOutCleared("effects"), !isOutCleared("slide") && (outputSlideHasContent(currentOutput) || isOutCleared("background")), !isOutCleared("background"))
+    $: if (autoChange && ($outputs || $overlayTimers || $activeTimers || $playingMetronome || $playingAudio)) {
+        const active = computeActiveClear()
         if (active !== activeClear) activeClear = active
     }
     // enable autochange again if active has no value
@@ -196,29 +198,35 @@
     function updateActiveClear() {
         if (updateActiveClearTimeout) clearTimeout(updateActiveClearTimeout)
         updateActiveClearTimeout = setTimeout(() => {
+            updateActiveClearTimeout = null
             updatedActiveClear = activeClear
         })
     }
 
-    function getActiveClear(slideTimer: any, audio: any, overlays: any, slide: any, background: any) {
-        if (slideTimer) return "nextTimer"
-        if (audio) return "audio"
-        if (overlays) return "overlays"
-        if (slide) return "slide"
-        if (background) return "background"
+    function computeActiveClear() {
+        if (!isOutCleared("transition")) return "nextTimer"
+        if ($playingMetronome || Object.keys($playingAudio).length) return "audio"
+        if (!isOutCleared("overlays") || !isOutCleared("effects")) return "overlays"
+        if (!isOutCleared("slide") && (outputSlideHasContent(currentOutput) || isOutCleared("background"))) return "slide"
+        if (!isOutCleared("background")) return "background"
         return null
     }
 
     // slide timer
     let timer: any = {}
     $: timer = outputId && $slideTimers[outputId] ? $slideTimers[outputId] : {}
-    $: Object.entries($outputs).forEach(([id, output]) => {
-        if ((Object.keys($outputs)?.length > 1 && !output.enabled) || output.stageOutput) return
-        if (!output.out?.transition || $slideTimers[id]?.timer) return
+    $: {
+        const outputEntries = Object.entries($outputs)
+        const hasMultipleOutputs = outputEntries.length > 1
+        for (let i = 0; i < outputEntries.length; i++) {
+            const [id, output] = outputEntries[i]
+            if ((hasMultipleOutputs && !output.enabled) || output.stageOutput) continue
+            if (!output.out?.transition || $slideTimers[id]?.timer) continue
 
-        const data = output.out.transition
-        newSlideTimer(id, data.duration, data.folderPath || "")
-    })
+            const data = output.out.transition
+            newSlideTimer(id, data.duration, data.folderPath || "")
+        }
+    }
 
     // $: currentStyle = $styles[currentOutput?.style] || {}
 
@@ -228,13 +236,18 @@
     $: ref = outSlide ? (outSlide?.id === "temp" ? [{ temp: true, items: outSlide.tempItems, id: "" }] : _show(outSlide.id).layouts([outSlide.layout]).ref()[0] || []) : []
     let linesIndex: null | number = null
     let maxLines: null | number = null
-    $: amountOfLinesToShow = getFewestOutputLines($outputs)
+    $: amountOfLinesToShow = outSlide ? getFewestOutputLines($outputs) : 0
     $: showSlide = outSlide?.index !== undefined && ref ? _show(outSlide.id).slides([ref[outSlide.index]?.id]).get()?.[0] : null
     $: slideLines = showSlide ? getItemWithMostLines(showSlide) : null
     $: maxLines = slideLines && amountOfLinesToShow && amountOfLinesToShow < slideLines ? Math.ceil(slideLines / amountOfLinesToShow) : null
     $: outputLine = amountOfLinesToShow && outSlide ? outSlide.line || 0 : null
     $: linesPercentage = slideLines && outputLine !== null ? outputLine / slideLines : 0
     $: linesIndex = maxLines !== null ? Math.floor(maxLines * linesPercentage) : 0
+
+    onDestroy(() => {
+        if (numberKeyTimeout) clearTimeout(numberKeyTimeout)
+        if (updateActiveClearTimeout) clearTimeout(updateActiveClearTimeout)
+    })
 
     // HIDE PREVIEW
 
@@ -269,6 +282,9 @@
     {/if}
 
     {#if enablePreview}
+        {#if $activePage === "show"}
+            <BroadcastBar />
+        {/if}
         <div class="section" style="margin-bottom: 2px;" class:float={!isSplitted && $activePage !== "show" && $activePage !== "settings"} class:light class:isOptimized>
             <ShowActions {currentOutput} {ref} {linesIndex} {maxLines} />
         </div>
@@ -353,6 +369,7 @@
         border-radius: 10px;
 
         overflow: hidden;
+        contain: layout style;
 
         transition: transform 0.2s ease;
     }
@@ -368,9 +385,8 @@
         width: calc(100% - 10px);
         transform: translateY(calc(-100% - 9px));
 
-        --background: rgba(25, 25, 35, 0.6);
+        --background: rgba(17, 22, 33, 0.92);
         background-color: var(--background);
-        backdrop-filter: blur(3px);
     }
     .section.float.light {
         --background: rgba(225, 225, 225, 0.6);
@@ -383,5 +399,6 @@
         right: 0;
         width: 4px;
         z-index: 5;
+        contain: strict;
     }
 </style>

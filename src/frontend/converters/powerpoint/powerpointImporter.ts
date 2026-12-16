@@ -3,8 +3,9 @@ import { uid } from "uid"
 import type { Show, Slide, SlideData } from "../../../types/Show"
 import { ShowObj } from "../../classes/Show"
 import { checkName } from "../../components/helpers/show"
-import { activePopup, alertMessage, drawerTabsData } from "../../stores"
+import { activePopup, alertMessage, customFonts, drawerTabsData, special, toastMessages } from "../../stores"
 import { translateText } from "../../utils/language"
+import { scanMissingFontsInShow } from "../../utils/proAuthoring"
 import { createCategory, setTempShows } from "../importHelpers"
 import { PowerPointPackage } from "./PowerPointHelper"
 
@@ -40,6 +41,7 @@ export function convertPowerpoint(files: any[]) {
             // loadAllFonts(contentPaths)
             const fonts = getAllFontNames(contentPaths)
 
+            const stripBackgrounds = !!get(special)?.pptStripBackgrounds
             const convertedSlides = pkg.getSlides()
             let slides: { [key: string]: Slide } = {}
             let layouts: SlideData[] = []
@@ -54,7 +56,7 @@ export function convertPowerpoint(files: any[]) {
                 slides[id] = {
                     group: !firstSlideId ? "." : null,
                     color: null,
-                    settings: { color: slide.bgColor || "" },
+                    settings: { color: stripBackgrounds ? "" : slide.bgColor || "" },
                     notes: slide.notes,
                     items: slide.items
                 }
@@ -88,6 +90,14 @@ export function convertPowerpoint(files: any[]) {
             }
 
             show.slides = slides
+            const missingFonts = scanMissingFontsInShow(show, get(customFonts))
+            if (missingFonts.length > 0) {
+                const fontNames = missingFonts
+                    .slice(0, 3)
+                    .map((f) => f.font)
+                    .join(", ")
+                toastMessages.update((list) => [...list, `PPTX Import Warning (${show.name}): Verify missing font(s): ${fontNames}`])
+            }
             show.layouts = { [layoutID]: { name: translateText("example.default"), notes: "", slides: layouts } }
 
             tempShows.push({ id: uid(), show })

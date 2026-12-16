@@ -1,143 +1,337 @@
-name: Release
+name: Release FreeShowPro
+
 on:
   push:
-    branches:
-      - "main"
+    tags:
+      - "v*"
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v1.0.0-beta). Leave empty to use v<package.json version>."
+        required: false
+        type: string
+
+permissions:
+  contents: write
 
 jobs:
-  publish_windows:
-    name: "Publish Windows"
+  create_release:
+    name: "Create GitHub Release"
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      version: ${{ steps.meta.outputs.version }}
+      is_prerelease: ${{ steps.meta.outputs.is_prerelease }}
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Resolve release metadata
+        id: meta
+        shell: bash
+        run: |
+          PKG_VERSION="$(node -p "require('./package.json').version")"
+          if [ "${{ github.event_name }}" = "push" ]; then
+            TAG="${GITHUB_REF_NAME}"
+          elif [ -n "${{ inputs.tag }}" ]; then
+            TAG="${{ inputs.tag }}"
+          else
+            TAG="v${PKG_VERSION}"
+          fi
+          VERSION="${TAG#v}"
+          if [[ "${VERSION}" == *-* ]]; then
+            IS_PRERELEASE="true"
+          else
+            IS_PRERELEASE="false"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "is_prerelease=${IS_PRERELEASE}" >> "$GITHUB_OUTPUT"
+          echo "Resolved release: tag=${TAG}, version=${VERSION}, prerelease=${IS_PRERELEASE}"
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.meta.outputs.tag }}
+          VERSION: ${{ steps.meta.outputs.version }}
+          IS_PRERELEASE: ${{ steps.meta.outputs.is_prerelease }}
+        shell: bash
+        run: |
+          cat <<EOF > release_notes.md
+          # FreeShowPro ${TAG} — Vibe Dev Lab
+
+          > FreeShowPro adalah project dengan mengembangkan source code FreeShow.
+
+          ## Downloads
+
+          | Platform | Package | Architecture |
+          | :--- | :--- | :--- |
+          | **Windows** | \`FreeShowPro-${VERSION}-x64.exe\` (NSIS Installer) & \`FreeShowPro-${VERSION}-x64.msi\` | Windows 10/11 (x64) |
+          | **macOS** | \`FreeShowPro-${VERSION}-universal.dmg\` | **Universal Binary** (Apple Silicon M1–M4 + Intel x64) |
+          | **Linux** | \`FreeShowPro-${VERSION}-x64.AppImage\`, \`.deb\`, \`.rpm\` | Linux (x64) |
+          | **Android Companion** | \`RemoteShowPro-${TAG}.apk\` | Android 7.0+ (API 24+, Direct APK) |
+
+          ---
+
+          ## macOS Gatekeeper Manual Bypass (Unsigned Open-Source Build)
+
+          Because FreeShowPro is a 100% free open-source community release without an Apple Developer notarization fee, macOS Gatekeeper may show *"FreeShowPro.app is damaged"* or *"cannot be opened because the developer cannot be verified"* on first launch.
+
+          1. Drag **FreeShowPro.app** from the `.dmg` into your **Applications** folder.
+          2. Run this one-line command in **Terminal** to clear the macOS quarantine attribute:
+             \`\`\`bash
+             xattr -cr /Applications/FreeShowPro.app
+             \`\`\`
+          3. Alternatively, open **System Settings → Privacy & Security**, scroll down to the **Security** section, and click **Open Anyway** next to FreeShowPro (or Right-Click `/Applications/FreeShowPro.app` → **Open**).
+
+          ---
+
+          ## Android Companion App (\`RemoteShowPro-${TAG}.apk\`) — Direct Sideloading
+
+          1. Download **\`RemoteShowPro-${TAG}.apk\`** directly to your Android phone or tablet.
+          2. Tap the downloaded `.apk` file and enable **"Install unknown apps"** for your browser or file manager if prompted.
+          3. Launch **RemoteShowPro** on the same Wi-Fi LAN as your FreeShowPro desktop machine.
+          4. Pick your auto-discovered **FreeShowPro** server (via mDNS \`_freeshow._udp.\`) or enter the desktop LAN IP and port (\`:5510\` RemoteShowPro, \`:5511\` StageShow, \`:5512\` ControlShow, \`:5513\` OutputShow).
+
+          ---
+
+          ## License & Attribution
+
+          - **License**: GNU General Public License v3.0 (**GPL-3.0**) — see [LICENSE](https://github.com/vibedevlab-vdl/FreeShowPro/blob/main/LICENSE) and [NOTICE](https://github.com/vibedevlab-vdl/FreeShowPro/blob/main/NOTICE).
+          - **Maintained by**: [Vibe Dev Lab](https://github.com/vibedevlab-vdl) — built on upstream open-source [FreeShow](https://github.com/ChurchApps/FreeShow) by ChurchApps / Kristoffer Vassbø.
+          EOF
+
+          PRERELEASE_FLAG=""
+          if [ "${IS_PRERELEASE}" = "true" ]; then
+            PRERELEASE_FLAG="--prerelease"
+          fi
+
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release edit "${TAG}" \
+              --title "FreeShowPro ${TAG}" \
+              --notes-file release_notes.md
+          else
+            gh release create "${TAG}" \
+              --title "FreeShowPro ${TAG}" \
+              --notes-file release_notes.md \
+              ${PRERELEASE_FLAG}
+          fi
+
+  build_windows:
+    name: "Build Windows (.exe & .msi)"
+    needs: create_release
     runs-on: windows-2022
 
     steps:
-      - name: Check out Git repository
-        uses: actions/checkout@v5
+      - name: Check out repository
+        uses: actions/checkout@v4
 
-      - name: Install Node.js and NPM
-        uses: actions/setup-node@v5
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: 22
 
       - name: Install dependencies
         run: npm ci
 
-      - name: Build and release app
+      - name: Build production bundles
+        run: npm run build
+
+      - name: Package Windows NSIS (.exe) & MSI (.msi)
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
-          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
-          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
-        run: npm run release
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: npx electron-builder --config config/building/electron-builder.yaml --win nsis msi --x64 --publish never
 
-  publish_linux:
-    name: "Publish Linux x64"
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Check out Git repository
-        uses: actions/checkout@v5
-
-      - name: Install Node.js and NPM
-        uses: actions/setup-node@v5
+      - name: Upload Windows artifacts to GitHub Release
+        uses: softprops/action-gh-release@v2
         with:
-          node-version: 22
+          tag_name: ${{ needs.create_release.outputs.tag }}
+          prerelease: ${{ needs.create_release.outputs.is_prerelease == 'true' }}
+          fail_on_unmatched_files: true
+          files: |
+            dist/*.exe
+            dist/*.msi
 
-      - name: Install libraries
-        run:
-          |
-          sudo apt-get update
-          sudo apt-get install -y libfontconfig1-dev uuid-dev libltc-dev libusb-1.0-0-dev libudev-dev libegl1-mesa-dev libgles2-mesa-dev --fix-missing
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Build and release app
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: npm run release
-
-  # This needs it's own build
-  # https://github.com/ChurchApps/FreeShow/issues/562
-  publish_linux_arm:
-    name: "Publish Linux arm64"
-    runs-on: ubuntu-24.04-arm
-
-    steps:
-      - name: Check out Git repository
-        uses: actions/checkout@v5
-
-      - name: Install Node.js and NPM
-        uses: actions/setup-node@v5
-        with:
-          node-version: 22
-
-      - name: Install libraries
-        run:
-          |
-          sudo apt-get update
-          sudo apt-get install -y libfontconfig1-dev uuid-dev libltc-dev libusb-1.0-0-dev libudev-dev libegl1-mesa-dev libgles2-mesa-dev --fix-missing
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Install FPM
-        run:
-          |
-          sudo apt-get install ruby ruby-dev build-essential
-          sudo gem install --no-document fpm
-
-      # wait because this will only publish if the draft exists
-      - name: Sleep for 1.5 minute
-        run: sleep 90s
-        shell: bash
-
-      - name: Build and release app
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          USE_SYSTEM_FPM: true
-        run: npm run release
-
-  publish_mac:
-    name: "Publish MacOS"
+  build_macos:
+    name: "Build macOS Universal (.dmg)"
+    needs: create_release
     runs-on: macos-latest
 
     steps:
-      - name: Check out Git repository
-        uses: actions/checkout@v5
+      - name: Check out repository
+        uses: actions/checkout@v4
 
-      - name: Install Node.js and NPM
-        uses: actions/setup-node@v5
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: 22
 
-      # Change Python version: https://github.com/nodejs/node-gyp/issues/2869
-      - name: Install Python 3.11
+      - name: Set up Python 3.11 for node-gyp
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
-      # This probably does not make any difference.
       - name: Install node-gyp
         run: npm install -g node-gyp
 
       - name: Install dependencies
         run: npm ci
 
-      - name: Install dmg-license
-        run: npm i dmg-license
+      - name: Build production bundles
+        run: npm run build
 
-      # for some reason the build command don't continue after the rollup build
-      - name: Sleep for 3 minutes
-        run: sleep 180
+      - name: Configure macOS signing mode
         shell: bash
-
-      - name: Build and release app
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HAS_CSC_LINK: ${{ secrets.CSC_LINK != '' }}
+        run: |
+          if [ "${HAS_CSC_LINK}" != "true" ]; then
+            echo "CSC_IDENTITY_AUTO_DISCOVERY=false" >> "$GITHUB_ENV"
+            echo "No CSC_LINK secret configured — building unsigned Universal macOS .dmg cleanly."
+          else
+            echo "CSC_LINK detected — signed macOS build enabled."
+          fi
+
+      - name: Package macOS Universal Binary (.dmg)
+        env:
           CSC_LINK: ${{ secrets.CSC_LINK }}
           CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
           APPLE_ID: ${{ secrets.APPLEID }}
           APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLEIDPASS }}
           APPLE_TEAM_ID: ${{ secrets.APPLETEAMID }}
-        run: npm run release
+        run: npx electron-builder --config config/building/electron-builder.yaml --mac dmg --universal --publish never
+
+      - name: Upload macOS Universal .dmg to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.create_release.outputs.tag }}
+          prerelease: ${{ needs.create_release.outputs.is_prerelease == 'true' }}
+          fail_on_unmatched_files: true
+          files: |
+            dist/*.dmg
+
+  build_linux:
+    name: "Build Linux (.AppImage, .deb, .rpm)"
+    needs: create_release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Linux native build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --fix-missing \
+            libfontconfig1-dev \
+            uuid-dev \
+            libltc-dev \
+            libusb-1.0-0-dev \
+            libudev-dev \
+            libegl1-mesa-dev \
+            libgles2-mesa-dev \
+            rpm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build production bundles
+        run: npm run build
+
+      - name: Package Linux AppImage, deb & rpm
+        run: npx electron-builder --config config/building/electron-builder.yaml --linux AppImage deb rpm --x64 --publish never
+
+      - name: Upload Linux artifacts to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.create_release.outputs.tag }}
+          prerelease: ${{ needs.create_release.outputs.is_prerelease == 'true' }}
+          fail_on_unmatched_files: true
+          files: |
+            dist/*.AppImage
+            dist/*.deb
+            dist/*.rpm
+
+  build_android:
+    name: "Build Android RemoteShowPro (.apk)"
+    needs: create_release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: Configure APK release signing keystore
+        shell: bash
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          KEYSTORE_FILE="${RUNNER_TEMP}/remoteshowpro-release.keystore"
+          if [ -n "${KEYSTORE_B64}" ]; then
+            echo "${KEYSTORE_B64}" | base64 --decode > "${KEYSTORE_FILE}"
+            echo "ANDROID_KEYSTORE_PATH=${KEYSTORE_FILE}" >> "$GITHUB_ENV"
+            echo "ANDROID_KEYSTORE_PASSWORD=${KEYSTORE_PASS}" >> "$GITHUB_ENV"
+            echo "ANDROID_KEY_ALIAS=${KEY_ALIAS}" >> "$GITHUB_ENV"
+            echo "ANDROID_KEY_PASSWORD=${KEY_PASS}" >> "$GITHUB_ENV"
+            echo "Using repository Android signing keystore."
+          else
+            CI_PASS="freeshowpro-vdl-release"
+            keytool -genkeypair -v \
+              -keystore "${KEYSTORE_FILE}" \
+              -storepass "${CI_PASS}" \
+              -keypass "${CI_PASS}" \
+              -alias remoteshowpro \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=RemoteShowPro, OU=Vibe Dev Lab, O=Vibe Dev Lab, L=Jakarta, C=ID"
+            echo "ANDROID_KEYSTORE_PATH=${KEYSTORE_FILE}" >> "$GITHUB_ENV"
+            echo "ANDROID_KEYSTORE_PASSWORD=${CI_PASS}" >> "$GITHUB_ENV"
+            echo "ANDROID_KEY_ALIAS=remoteshowpro" >> "$GITHUB_ENV"
+            echo "ANDROID_KEY_PASSWORD=${CI_PASS}" >> "$GITHUB_ENV"
+            echo "Generated self-signed CI release keystore for direct APK sideloading."
+          fi
+
+      - name: Build RemoteShowPro release APK
+        env:
+          TAG: ${{ needs.create_release.outputs.tag }}
+          VERSION: ${{ needs.create_release.outputs.version }}
+        run: |
+          gradle -p mobile/remoteshowpro-android assembleRelease --no-daemon -PRELEASE_VERSION="${VERSION}"
+          mkdir -p dist-android
+          cp mobile/remoteshowpro-android/app/build/outputs/apk/release/app-release.apk "dist-android/RemoteShowPro-${TAG}.apk"
+          ls -lh "dist-android/RemoteShowPro-${TAG}.apk"
+
+      - name: Upload Android APK to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.create_release.outputs.tag }}
+          prerelease: ${{ needs.create_release.outputs.is_prerelease == 'true' }}
+          fail_on_unmatched_files: true
+          files: |
+            dist-android/RemoteShowPro-*.apk

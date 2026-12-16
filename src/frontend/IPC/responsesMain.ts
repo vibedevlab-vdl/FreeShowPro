@@ -6,6 +6,7 @@ import { ToMain } from "../../types/IPC/ToMain"
 import type { Project } from "../../types/Projects"
 import type { Show, Slide } from "../../types/Show"
 import { Transcript } from "../ai/stt/transcript"
+import { handleIncomingCrdtOps, handleIncomingFailoverEvent } from "../utils/liveSyncBridge"
 import { API_ACTIONS, triggerAction } from "../components/actions/api"
 import { receivedMidi } from "../components/actions/midi"
 import { receivedHid } from "../components/actions/hid"
@@ -146,10 +147,18 @@ export const mainResponses: MainResponses = {
     [Main.EVENTS]: (a) => events.set(a),
     [Main.MEDIA]: (a) => media.set(a),
     [Main.THEMES]: (a) => {
-        themes.set(Object.keys(a).length ? a : clone(defaultThemes))
+        const nextThemes = Object.keys(a).length ? clone(a) : clone(defaultThemes)
+        // Auto-upgrade legacy neon-pink default theme to FreeShowPro Studio Obsidian + Cobalt
+        if (nextThemes.default?.colors?.secondary?.toLowerCase() === "#f0008c") {
+            nextThemes.default = clone(defaultThemes.default)
+        }
+        if (!nextThemes.studio_graphite) {
+            nextThemes.studio_graphite = clone(defaultThemes.studio_graphite)
+        }
+        themes.set(nextThemes)
 
-        // update if themes are loaded after settings
-        if (get(theme) !== "default") updateThemeValues(get(themes)[get(theme)])
+        const activeThemeId = get(theme) || "default"
+        if (nextThemes[activeThemeId]) updateThemeValues(nextThemes[activeThemeId])
     },
     [Main.DRIVE_API_KEY]: (a) => driveKeys.set(a),
     [Main.HISTORY]: (a) => {
@@ -703,5 +712,13 @@ export const mainResponses: MainResponses = {
 
     // AI
     [ToMain.AI_STATUS]: (data) => aiSttStatus.set(data),
-    [ToMain.AI_TRANSCRIPT]: (data) => Transcript.push(data)
+    [ToMain.AI_TRANSCRIPT]: (data) => Transcript.push(data),
+
+    // FreeShowPro Live LAN Sync & Automatic Failover Takeover
+    [ToMain.PRO_CRDT_OPS]: (data) => {
+        if (data?.ops?.length) handleIncomingCrdtOps(data.ops, data.from, data.peerId)
+    },
+    [ToMain.PRO_FAILOVER_EVENT]: (data) => {
+        if (data) handleIncomingFailoverEvent(data)
+    }
 }

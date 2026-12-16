@@ -14,6 +14,7 @@
 
     // Phone mode components (always loaded - small footprint)
     import Lyrics from "./pages/Lyrics.svelte"
+    import ProControls from "./pages/ProControls.svelte"
     import Project from "./pages/Project.svelte"
     import Scripture from "./pages/Scripture.svelte"
     import Show from "./pages/Show.svelte"
@@ -33,7 +34,8 @@
         scripture: { name: translate("tabs.scripture", $dictionary), icon: "scripture" },
         project: { name: translate("remote.project", $dictionary), icon: "project" },
         show: { name: translate("remote.show", $dictionary), icon: "show" },
-        slide: { name: translate("remote.slide", $dictionary), icon: "display_settings" } // slide
+        slide: { name: translate("remote.slide", $dictionary), icon: "display_settings" }, // slide
+        pro: { name: translate("remote.pro", $dictionary, "Pro"), icon: "trigger" }
         // lyrics: { name: translate("remote.lyrics", $dictionary), icon: "lyrics" },
     }
     $: tabsDisabled = {
@@ -42,6 +44,7 @@
         project: $projects.length || $activeProject,
         show: $activeShow || ($active?.type || "show") !== "show",
         slide: $outShow,
+        pro: true,
         lyrics: $outShow
     }
 
@@ -153,12 +156,14 @@
                 {/if}
             {:else if tab === "slide"}
                 <Slide />
+            {:else if tab === "pro"}
+                <ProControls />
             {:else if tab === "lyrics"}
                 <Lyrics />
             {/if}
         </div>
 
-        <Tabs {tabs} bind:active={tab} disabled={tabsDisabled} on:double={double} noTopRadius={(tab === "show" && ($activeShow?.id === $outShow?.id || !$isCleared.all)) || tab === "slide" || tab === "shows" || tab === "scripture"} />
+        <Tabs {tabs} bind:active={tab} disabled={tabsDisabled} on:double={double} noTopRadius={(tab === "show" && ($activeShow?.id === $outShow?.id || !$isCleared.all)) || tab === "slide" || tab === "shows" || tab === "scripture" || tab === "pro"} />
     </section>
 {/if}
 

@@ -1,0 +1,46 @@
+FreeShowPro
+Copyright (C) 2026 Vibe Dev Lab (https://github.com/vibedevlab-vdl)
+
+"FreeShowPro adalah project dengan mengembangkan source code FreeShow."
+
+========================================================================
+UPSTREAM OPEN-SOURCE ATTRIBUTION
+========================================================================
+
+This project develops and extends the source code of FreeShow:
+  Project:    FreeShow (https://freeshow.app)
+  Repository: https://github.com/ChurchApps/FreeShow
+  Authors:    Kristoffer Vassbø & ChurchApps Contributors
+  Base Code:  FreeShow v1.6.8
+  License:    GNU General Public License v3.0 (GPL-3.0)
+
+========================================================================
+LICENSE COMPLIANCE (GNU GPL v3.0)
+========================================================================
+
+In full compliance with the GNU General Public License v3.0 inherited
+from upstream FreeShow, FreeShowPro is distributed under the GNU General
+Public License v3.0 (GPL-3.0).
+
+The verbatim text of the GNU General Public License Version 3 is
+preserved unmodified in the `LICENSE` file in the root of this
+repository. You are free to use, study, modify, and redistribute this
+software under the terms of the GPL-3.0 license, provided that all
+copyright notices, this NOTICE file, and the GPL-3.0 license terms are
+preserved.
+
+========================================================================
+DEVELOPER & TRADEMARK DISCLAIMER
+========================================================================
+
+FreeShowPro is developed and maintained by Vibe Dev Lab:
+  Organization: Vibe Dev Lab
+  GitHub:       https://github.com/vibedevlab-vdl
+  Repository:   https://github.com/vibedevlab-vdl/FreeShowPro
+  Website:      https://vibedevlab-vdl.github.io/FreeShowPro/
+
+FreeShowPro is an independent open-source derivative project and is not
+officially affiliated with, sponsored by, or endorsed by ChurchApps,
+Renewed Vision (ProPresenter), or EasyWorship. All third-party product
+names and trademarks mentioned in documentation or comparison tables are
+the property of their respective owners.

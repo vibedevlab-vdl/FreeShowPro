@@ -34,6 +34,7 @@
 <script lang="ts">
     import type { Cropping, Resolution } from "../../../types/Settings"
     import { currentWindow, draw, outputs, styles } from "../../stores"
+    import { buildColorGradeFilter, computeBlackLevelOverlayStyle, computeEdgeBlendMaskCss, computeQuadMatrix3d } from "../../utils/projectionMapping"
     import { DEFAULT_BOUNDS, getActiveOutputs, getOutputResolution, getResolution } from "../helpers/output"
 
     export let id = ""
@@ -149,6 +150,22 @@
     $: drawX = $draw ? ($draw.x / outputRes.width - 0.5) * (drawZoom - 1) * -1 * 100 : 0
     $: drawY = $draw ? ($draw.y / outputRes.height - 0.5) * (drawZoom - 1) * -1 * 100 : 0
 
+    // PROJECTION MAPPING (4-Corner Quad Warping), MULTI-PROJECTOR EDGE BLENDING & OUTPUT COLOR GRADING (LUT)
+    $: outputQuadWarp = !isStage ? $outputs[outputId]?.quadWarp : undefined
+    $: outputColorGrade = !isStage ? $outputs[outputId]?.colorGrade : undefined
+    $: outputEdgeBlend = outputQuadWarp?.edgeBlend
+    $: quadMatrix = computeQuadMatrix3d(outputQuadWarp, slideWidth, slideHeight)
+    $: colorGradeFilter = buildColorGradeFilter(outputColorGrade)
+    $: edgeBlendMaskCss = computeEdgeBlendMaskCss(outputEdgeBlend)
+    $: blackLevelOverlayStyle = computeBlackLevelOverlayStyle(outputEdgeBlend)
+    $: proOutputStyle = `${quadMatrix ? `transform-origin: 0 0;transform: ${quadMatrix};` : ""}${colorGradeFilter ? `filter: ${colorGradeFilter};` : ""}${edgeBlendMaskCss}`
+    $: showWarpGrid = (!!outputQuadWarp?.enabled || !!outputEdgeBlend?.enabled) && !!outputQuadWarp?.showGrid
+    $: showEdgeBlendGuides = !!outputQuadWarp?.showGrid && !!outputEdgeBlend?.enabled
+    $: blendLeft = showEdgeBlendGuides ? Math.max(0, Math.min(50, Number(outputEdgeBlend?.left) || 0)) : 0
+    $: blendRight = showEdgeBlendGuides ? Math.max(0, Math.min(50, Number(outputEdgeBlend?.right) || 0)) : 0
+    $: blendTop = showEdgeBlendGuides ? Math.max(0, Math.min(50, Number(outputEdgeBlend?.top) || 0)) : 0
+    $: blendBottom = showEdgeBlendGuides ? Math.max(0, Math.min(50, Number(outputEdgeBlend?.bottom) || 0)) : 0
+
     $: canOverflow = false // $special.textCanOverflow !== false
 </script>
 
@@ -176,7 +193,7 @@
         class:relative
         class:checkered
         class:border
-        style="{$$props.style || ''}{typeof background === 'string' && background.includes('-gradient') ? `background-image: ${background};` : `background-color: ${background};`}transition: {backgroundDuration}ms background-color;{aspectRatio ? `aspect-ratio: ${resolution.width}/${resolution.height};${croppedStyle}` : ''};"
+        style="{$$props.style || ''}{typeof background === 'string' && background.includes('-gradient') ? `background-image: ${background};` : `background-color: ${background};`}transition: {backgroundDuration}ms background-color;{aspectRatio ? `aspect-ratio: ${resolution.width}/${resolution.height};${croppedStyle}` : ''};{proOutputStyle}"
     >
         {#if zoom}
             <span class="zoom" style="zoom: {ratio};{drawZoom === 1 ? '' : `transform: scale(${drawZoom});position: absolute;width: 100%;height: 100%;` + ($draw ? `inset-inline-start: ${drawX}%;top: ${drawY}%;` : '')}">
@@ -184,6 +201,35 @@
             </span>
         {:else}
             <slot ratio={1} />
+        {/if}
+
+        {#if blackLevelOverlayStyle}
+            <div class="edge-blend-black-level" style={blackLevelOverlayStyle} />
+        {/if}
+
+        {#if showWarpGrid}
+            <div class="warp-grid-overlay" />
+        {/if}
+
+        {#if showEdgeBlendGuides}
+            <div class="edge-blend-guides">
+                {#if blendLeft > 0}
+                    <div class="blend-zone blend-zone-left" style="width: {blendLeft}%;" />
+                    <div class="blend-guide blend-guide-v" style="left: {blendLeft}%;" />
+                {/if}
+                {#if blendRight > 0}
+                    <div class="blend-zone blend-zone-right" style="width: {blendRight}%;" />
+                    <div class="blend-guide blend-guide-v" style="right: {blendRight}%;" />
+                {/if}
+                {#if blendTop > 0}
+                    <div class="blend-zone blend-zone-top" style="height: {blendTop}%;" />
+                    <div class="blend-guide blend-guide-h" style="top: {blendTop}%;" />
+                {/if}
+                {#if blendBottom > 0}
+                    <div class="blend-zone blend-zone-bottom" style="height: {blendBottom}%;" />
+                    <div class="blend-guide blend-guide-h" style="bottom: {blendBottom}%;" />
+                {/if}
+            </div>
         {/if}
     </div>
 </div>
@@ -241,6 +287,72 @@
     .center .slide {
         margin: auto;
         flex: 0 0 auto;
+    }
+
+    .edge-blend-black-level {
+        position: absolute;
+        pointer-events: none;
+        z-index: 998;
+    }
+
+    .warp-grid-overlay {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        z-index: 999;
+        border: 3px solid #10b981;
+        background-image:
+            linear-gradient(to right, rgba(16, 185, 129, 0.35) 1px, transparent 1px),
+            linear-gradient(to bottom, rgba(16, 185, 129, 0.35) 1px, transparent 1px);
+        background-size: 10% 10%;
+    }
+
+    .edge-blend-guides {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        z-index: 1000;
+    }
+
+    .blend-zone {
+        position: absolute;
+        background: rgba(245, 158, 11, 0.16);
+    }
+    .blend-zone-left {
+        top: 0;
+        bottom: 0;
+        left: 0;
+    }
+    .blend-zone-right {
+        top: 0;
+        bottom: 0;
+        right: 0;
+    }
+    .blend-zone-top {
+        top: 0;
+        left: 0;
+        right: 0;
+    }
+    .blend-zone-bottom {
+        bottom: 0;
+        left: 0;
+        right: 0;
+    }
+
+    .blend-guide {
+        position: absolute;
+    }
+    .blend-guide-v {
+        top: 0;
+        bottom: 0;
+        width: 0;
+        border-left: 2px dashed #f59e0b;
+    }
+    .blend-guide-h {
+        left: 0;
+        right: 0;
+        height: 0;
+        border-top: 2px dashed #f59e0b;
     }
 
     /* .zoom {

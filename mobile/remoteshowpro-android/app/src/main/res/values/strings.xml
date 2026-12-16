@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">RemoteShowPro</string>
+    <string name="brand_subtitle">Vibe Dev Lab · FreeShowPro Companion</string>
+    <string name="pro_badge">PRO</string>
+    <string name="section_lan_discovery">Automatic LAN Discovery</string>
+    <string name="btn_rescan">Rescan</string>
+    <string name="discovery_scanning">Scanning Wi-Fi for FreeShowPro (_freeshow._udp)…</string>
+    <string name="discovery_empty">No FreeShowPro servers found yet. Ensure phone and desktop are on the same Wi-Fi LAN, or enter IP manually below.</string>
+    <string name="discovery_found_fmt">%1$d FreeShowPro server(s) found on LAN</string>
+    <string name="section_mode">Companion Mode</string>
+    <string name="mode_remote_title">RemoteShowPro</string>
+    <string name="mode_remote_port">:5510</string>
+    <string name="mode_stage_title">StageShow</string>
+    <string name="mode_stage_port">:5511</string>
+    <string name="mode_control_title">ControlShow</string>
+    <string name="mode_control_port">:5512</string>
+    <string name="mode_output_title">OutputShow</string>
+    <string name="mode_output_port">:5513</string>
+    <string name="section_manual">Manual Connection</string>
+    <string name="hint_host">Desktop LAN IP (e.g. 192.168.1.100)</string>
+    <string name="hint_port">Port (5510)</string>
+    <string name="btn_connect">Connect to FreeShowPro</string>
+    <string name="btn_reconnect">Reconnect</string>
+    <string name="btn_servers">Servers</string>
+    <string name="btn_change_server">Change Server</string>
+    <string name="error_title">Connection Interrupted</string>
+    <string name="error_default">Unable to reach FreeShowPro on the local network. Check that the desktop server is enabled and both devices share the same Wi-Fi.</string>
+    <string name="error_invalid_host">Enter a valid FreeShowPro IP address or hostname.</string>
+    <string name="error_invalid_port">Port must be between 1 and 65535.</string>
+    <string name="footer_attribution">FreeShowPro Companion · Vibe Dev Lab · GPL-3.0</string>
+</resources>

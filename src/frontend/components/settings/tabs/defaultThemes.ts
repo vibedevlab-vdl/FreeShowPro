@@ -2,24 +2,45 @@ import type { Themes } from "../../../../types/Settings"
 
 export const defaultThemes: { [key: string]: Themes } = {
     default: {
-        name: "default",
+        name: "FreeShowPro Studio",
         default: true,
         font: {
             family: "",
             size: "1em"
         },
         colors: {
-            primary: "#242832",
-            "primary-lighter": "#2f3542",
-            "primary-darker": "#191923",
-            "primary-darkest": "#12121c",
-            text: "#f0f0ff",
-            textInvert: "#131313",
-            "secondary-text": "#f0f0ff",
-            secondary: "#F0008C",
-            "secondary-opacity": "rgba(240, 0, 140, 0.5)",
-            hover: "rgb(255 255 255 / 0.05)",
-            focus: "rgb(255 255 255 / 0.1)"
+            primary: "#171d2b",
+            "primary-lighter": "#242d40",
+            "primary-darker": "#111621",
+            "primary-darkest": "#0b0e14",
+            text: "#e8eef7",
+            textInvert: "#0b0e14",
+            "secondary-text": "#f8fafc",
+            secondary: "#3b82f6",
+            "secondary-opacity": "rgba(59, 130, 246, 0.38)",
+            hover: "rgb(148 163 184 / 0.08)",
+            focus: "rgb(59 130 246 / 0.16)"
+        }
+    },
+    studio_graphite: {
+        name: "Studio Graphite",
+        default: true,
+        font: {
+            family: "",
+            size: "1em"
+        },
+        colors: {
+            primary: "#1b1d21",
+            "primary-lighter": "#2a2e35",
+            "primary-darker": "#131518",
+            "primary-darkest": "#0c0d0f",
+            text: "#eceff4",
+            textInvert: "#0c0d0f",
+            "secondary-text": "#ffffff",
+            secondary: "#0ea5e9",
+            "secondary-opacity": "rgba(14, 165, 233, 0.38)",
+            hover: "rgb(255 255 255 / 0.06)",
+            focus: "rgb(14 165 233 / 0.16)"
         }
     },
     dark: {
@@ -58,8 +79,8 @@ export const defaultThemes: { [key: string]: Themes } = {
             text: "#333748",
             textInvert: "#f0f0ff",
             "secondary-text": "#131313",
-            secondary: "#F0008C",
-            "secondary-opacity": "rgb(230 52 156 / 0.5)",
+            secondary: "#2563eb",
+            "secondary-opacity": "rgb(37 99 235 / 0.35)",
             hover: "rgb(0 0 0 / 0.05)",
             focus: "rgb(0 0 0 / 0.1)"
         }

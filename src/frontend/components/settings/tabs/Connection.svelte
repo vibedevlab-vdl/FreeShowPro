@@ -96,7 +96,7 @@
     }
 
     const servers = [
-        { id: "remote", name: "RemoteShow", icon: "connection", enabledByDefault: true },
+        { id: "remote", name: "RemoteShowPro", icon: "connection", enabledByDefault: true },
         { id: "stage", name: "StageShow", icon: "stage", enabledByDefault: true },
         { id: "controller", name: "ControlShow", icon: "connection", enabledByDefault: false },
         // ...(($isOptimizedMode && $disabledServers.output_stream !== false) ? [] : [{ id: "output_stream", name: "OutputShow", icon: "stage", enabledByDefault: false }]),

@@ -3,6 +3,7 @@
 
 import type { Rectangle } from "electron"
 import { BrowserWindow, Menu, app, ipcMain, powerSaveBlocker, protocol, screen } from "electron"
+import os from "os"
 import { AUDIO, BLACKMAGIC, CLOUD, EXPORT, MAIN, NDI, OMT, OUTPUT, STARTUP } from "../types/Channels"
 import { Main } from "../types/IPC/Main"
 import type { Dictionary } from "../types/Settings"
@@ -28,9 +29,12 @@ import { loadingOptions, mainOptions } from "./utils/windowOptions"
 
 // ----- STARTUP -----
 
-// enlarge the libuv thread pool before any worker inherits the env: capture readbacks and NDI sends
-// run as async work on this pool, and the default of 4 threads serializes concurrent 4K outputs
-if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = "32"
+// size libuv thread pool proportionally to actual CPU cores (8..16) so 4K/NDI I/O never stalls
+// without spawning 32 wasteful idle OS threads on 4-8 core laptops
+if (!process.env.UV_THREADPOOL_SIZE) {
+    const optimalThreads = Math.min(16, Math.max(8, (os.cpus()?.length || 4) * 2))
+    process.env.UV_THREADPOOL_SIZE = String(optimalThreads)
+}
 
 // check if app's in production or not
 export const isProd: boolean = process.env.NODE_ENV === "production" || !/[\\/]electron/.exec(process.execPath)
@@ -74,14 +78,12 @@ config.set("loaded", true)
 if (!config.get("loaded")) console.error("Could not get stored data!")
 
 // info
-console.info("Starting FreeShow...")
+app.setName("FreeShowPro")
+console.info("Starting FreeShowPro...")
 if (!isProd) console.info("Building app! (This may take 5-40 seconds)")
 
 // set application menu
 setGlobalMenu()
-
-// error reporting
-autoErrorReport()
 
 // hardware acceleration: startup snapshot of the actual runtime decision. Capture/convert paths must
 // gate on this, not the live config value — a not-yet-applied toggle would otherwise mismatch the real
@@ -112,14 +114,18 @@ protocol.registerSchemesAsPrivileged([
 if (RECORD_STARTUP_TIME) console.time("Full startup")
 app.on("ready", async () => {
     // getGPUFeatureStatus() at app-ready is premature (GPU process still initializing, reports
-    // disabled_software defaults) — only the delayed re-logs reflect the real state
-    logGpuStatus("start")
-    setTimeout(() => logGpuStatus("t=10s"), 10_000)
-    setTimeout(() => logGpuStatus("t=25s"), 25_000)
+    // disabled_software defaults) — only schedule delayed re-logs when actually enabled
+    if (isLinux || process.env.FS_CAP_STATS) {
+        logGpuStatus("start")
+        setTimeout(() => logGpuStatus("t=10s"), 10_000)
+        setTimeout(() => logGpuStatus("t=25s"), 25_000)
+    }
     // compares the steady-state GPU regime against the user's intent, notifies on degradation
     scheduleGpuHealthCheck()
     await startApp()
     requestHeaders()
+    // defer optional error reporting initialization off the synchronous startup critical path
+    setTimeout(autoErrorReport, 5000)
 })
 
 // diagnostic: dump Chromium's GPU feature status (same fields as chrome://gpu) plus GL
@@ -171,13 +177,12 @@ async function startApp() {
 }
 
 function requestHeaders() {
-    // Fix YouTube Error 153 - set referrer policy for all requests
+    // Fix YouTube Error 153 - filter exclusively to YouTube hosts at Chromium's C++ network layer
+    // so local/API/media requests never incur JS webRequest interception overhead
     // https://stackoverflow.com/questions/79802987/youtube-error-153-video-player-configuration-error-when-embedding-youtube-video
     const session = require("electron").session.defaultSession
-    session.webRequest.onBeforeSendHeaders((details: any, callback: any) => {
-        if (details.url.includes("youtube.com") || details.url.includes("youtube-nocookie.com")) {
-            details.requestHeaders.Referer = "https://freeshow.app/"
-        }
+    session.webRequest.onBeforeSendHeaders({ urls: ["*://*.youtube.com/*", "*://*.youtube-nocookie.com/*"] }, (details: any, callback: any) => {
+        details.requestHeaders.Referer = "https://freeshow.app/"
         callback({ requestHeaders: details.requestHeaders })
     })
 }
@@ -303,10 +308,13 @@ function setMainListeners() {
         windowBounds.save()
     })
 
-    mainWindow.on("resize", windowBounds.save)
-    mainWindow.on("move", windowBounds.save)
+    mainWindow.on("resize", windowBounds.saveDebounced)
+    mainWindow.on("move", windowBounds.saveDebounced)
 
-    mainWindow.on("close", callClose)
+    mainWindow.on("close", (e) => {
+        windowBounds.flush()
+        callClose(e)
+    })
     mainWindow.once("closed", exitApp)
 
     // mainWindow.on("unresponsive", () => console.warn("[Main] Window became unresponsive"))
@@ -327,6 +335,7 @@ function setMainListeners() {
     mainWindow.webContents.on("context-menu", (_, a) => spellcheck(a))
 }
 
+let boundsSaveTimer: NodeJS.Timeout | null = null
 const windowBounds = {
     get(): Rectangle {
         try {
@@ -337,7 +346,24 @@ const windowBounds = {
         }
         return { x: 0, y: 0, width: 0, height: 0 }
     },
+    saveDebounced() {
+        if (boundsSaveTimer) clearTimeout(boundsSaveTimer)
+        boundsSaveTimer = setTimeout(() => {
+            boundsSaveTimer = null
+            windowBounds.save()
+        }, 250)
+    },
+    flush() {
+        if (!boundsSaveTimer) return
+        clearTimeout(boundsSaveTimer)
+        boundsSaveTimer = null
+        windowBounds.save()
+    },
     save() {
+        if (boundsSaveTimer) {
+            clearTimeout(boundsSaveTimer)
+            boundsSaveTimer = null
+        }
         if (mainWindow?.isDestroyed()) return
         try {
             let bounds = mainWindow!.getBounds()
@@ -404,6 +430,10 @@ process.on("SIGTERM", () => {
 })
 
 function cleanupBeforeQuit() {
+    if (boundsSaveTimer) {
+        clearTimeout(boundsSaveTimer)
+        boundsSaveTimer = null
+    }
     ipcMain.removeAllListeners()
 
     // Remove window listeners and destroy windows if not already destroyed

@@ -2,7 +2,7 @@ import type { Item, Show } from "../../../types/Show"
 import { sanitizeVerseText } from "../../common/util/scripture"
 import { applyThemeColors, setError, translate } from "./helpers"
 import { send } from "./socket"
-import { _, _get, _set, _update, activeTimers, currentScriptureState, overlays, runningActions, scriptureCache, scriptures, timers } from "./stores"
+import { _, _get, _set, _update, activeTimers, currentScriptureState, overlays, proState, runningActions, scriptureCache, scriptures, timers } from "./stores"
 
 function sanitizeBiblePayload(bible: any) {
     if (!bible || !Array.isArray(bible.books)) return bible
@@ -70,6 +70,7 @@ export const receiver = {
 
         // Request current output data which should include scripture state
         send("API:get_output")
+        send("GET_PRO_STATE")
     },
 
     /////
@@ -328,6 +329,16 @@ export const receiver = {
     },
     GET_AUDIO: (data: any) => {
         _set("audio", data)
+    },
+    PRO_STATE: (data: any) => {
+        if (data && typeof data === "object") {
+            proState.set(data)
+        }
+    },
+    GET_PRO_STATE: (data: any) => {
+        if (data && typeof data === "object") {
+            proState.set(data)
+        }
     },
     MEDIA: (data: any) => {
         if (!data) {

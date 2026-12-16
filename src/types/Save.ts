@@ -92,6 +92,10 @@ export type SaveListSettings =
     | "contentProviderData"
     | "obsData"
     | "ai"
+    | "audienceLooks"
+    | "activeAudienceLook"
+    | "maskPresets"
+    | "volunteerSafeMode"
 
 export interface SaveData {
     // SETTINGS

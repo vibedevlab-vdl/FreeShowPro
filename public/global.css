@@ -28,26 +28,26 @@
 }
 
 :root {
-    --primary: #242832;
-    --primary-lighter: #2f3542;
-    --primary-darker: #191923;
-    --primary-darkest: #12121c;
-    --text: #f0f0ff;
-    --textInvert: #131313;
-    --secondary: #f0008c;
-    --secondary-opacity: rgba(240, 0, 140, 0.5);
-    --secondary-text: #f0f0ff;
-    --transparent: #232530;
+    --primary: #171d2b;
+    --primary-lighter: #242d40;
+    --primary-darker: #111621;
+    --primary-darkest: #0b0e14;
+    --text: #e8eef7;
+    --textInvert: #0b0e14;
+    --secondary: #3b82f6;
+    --secondary-opacity: rgba(59, 130, 246, 0.38);
+    --secondary-text: #f8fafc;
+    --transparent: #141925;
 
-    --accent: #90caf9;
+    --accent: #38bdf8;
 
-    --connected: #27a827;
-    --disconnected: #a82727;
+    --connected: #10b981;
+    --disconnected: #ef4444;
 
-    --red: rgb(255 0 0 / 0.25);
+    --red: rgb(239 68 68 / 0.25);
 
-    --hover: rgb(255 255 255 / 0.05);
-    --focus: rgb(255 255 255 / 0.1);
+    --hover: rgb(148 163 184 / 0.08);
+    --focus: rgb(59 130 246 / 0.16);
 
     /* https://css-tricks.com/snippets/css/system-font-stack/ */
     --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;

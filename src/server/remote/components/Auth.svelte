@@ -5,8 +5,6 @@
     import { send } from "../util/socket"
     import { _get, _update, dictionary, password } from "../util/stores"
 
-    const freeshowLogo = new URL("../../../../public/import-logos/freeshow.webp", import.meta.url).href
-
     function submit() {
         const password = _get("password").stored
         _update("password", "stored", password)
@@ -17,8 +15,11 @@
 <div class="auth-page">
     <div class="panel">
         <div class="brand">
-            <img class="logo" src={freeshowLogo} alt="FreeShow logo" draggable="false" />
-            <h1>RemoteShow</h1>
+            <img class="logo" src="icon.png" alt="RemoteShowPro logo" draggable="false" />
+            <div class="brand-text">
+                <h1>RemoteShow<span class="pro-accent">Pro</span></h1>
+                <span class="brand-sub">Mobile Broadcast Controller</span>
+            </div>
         </div>
 
         <form on:submit|preventDefault={submit} class="auth-form">
@@ -36,6 +37,11 @@
                 <button type="submit" class="submit-button" disabled={!$password.stored.trim()} style="width: 100%;">{translate("remote.submit", $dictionary)}</button>
             </div>
         </form>
+
+        <div class="vdl-footer">
+            <span class="vdl-dot" aria-hidden="true"></span>
+            <span>FreeShowPro · Vibe Dev Lab</span>
+        </div>
     </div>
 </div>
 
@@ -66,27 +72,64 @@
 
     .brand {
         display: inline-flex;
-        gap: 12px;
+        gap: 14px;
         align-items: center;
         justify-content: center;
         align-self: center;
     }
+    .brand-text {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+    }
     .logo {
-        width: 50px;
-        height: 50px;
+        width: 54px;
+        height: 54px;
         object-fit: contain;
         flex-shrink: 0;
         display: block;
+        border-radius: 13px;
+        box-shadow: 0 6px 20px rgba(59, 130, 246, 0.32);
     }
     h1 {
         margin: 0;
-        font-size: 1.9em;
+        padding: 0;
+        font-size: 1.75em;
         color: var(--text);
-        letter-spacing: 0.4px;
-        line-height: 1;
+        letter-spacing: 0.2px;
+        line-height: 1.1;
         display: flex;
         align-items: center;
-        padding-top: 20px;
+    }
+    .pro-accent {
+        background: linear-gradient(135deg, #3b82f6, #38bdf8);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        margin-left: 2px;
+    }
+    .brand-sub {
+        font-size: 0.8em;
+        color: #94a3b8;
+        letter-spacing: 0.3px;
+    }
+    .vdl-footer {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        padding-top: 6px;
+        border-top: 1px solid rgb(148 163 184 / 0.14);
+        font-size: 0.78em;
+        letter-spacing: 0.45px;
+        text-transform: uppercase;
+        color: #94a3b8;
+    }
+    .vdl-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #3b82f6, #38bdf8);
     }
 
     .auth-form {
