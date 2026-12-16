@@ -199,13 +199,22 @@ jobs:
           fi
 
       - name: Package macOS Universal Binary (.dmg)
+        shell: bash
         env:
-          CSC_LINK: ${{ secrets.CSC_LINK }}
-          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+          RAW_CSC_LINK: ${{ secrets.CSC_LINK }}
+          RAW_CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
           APPLE_ID: ${{ secrets.APPLEID }}
           APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLEIDPASS }}
           APPLE_TEAM_ID: ${{ secrets.APPLETEAMID }}
-        run: npx electron-builder --config config/building/electron-builder.yaml --mac dmg --universal --publish never
+        run: |
+          if [ -n "${RAW_CSC_LINK}" ]; then
+            export CSC_LINK="${RAW_CSC_LINK}"
+            export CSC_KEY_PASSWORD="${RAW_CSC_KEY_PASSWORD}"
+            npx electron-builder --config config/building/electron-builder.yaml --mac dmg --universal --publish never
+          else
+            unset CSC_LINK CSC_KEY_PASSWORD
+            CSC_IDENTITY_AUTO_DISCOVERY=false npx electron-builder --config config/building/electron-builder.yaml -c.mac.identity=null --mac dmg --universal --publish never
+          fi
 
       - name: Upload macOS Universal .dmg to GitHub Release
         uses: softprops/action-gh-release@v2
