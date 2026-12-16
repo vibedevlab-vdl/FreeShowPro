@@ -11,16 +11,35 @@ function keepMatching(dir, shouldKeep) {
     }
 }
 
+function stripBuildJunk(dir) {
+    if (!fs.existsSync(dir)) return
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name)
+        if (entry.isDirectory()) {
+            if (entry.name === ".deps" || entry.name === "obj.target") {
+                fs.rmSync(full, { recursive: true, force: true })
+            } else {
+                stripBuildJunk(full)
+            }
+        } else if (entry.name.endsWith(".d") || entry.name.endsWith(".target.mk") || entry.name === "Makefile" || entry.name === "config.gypi") {
+            fs.rmSync(full, { force: true })
+        }
+    }
+}
+
 exports.default = async function afterPack(context) {
     const platform = context.electronPlatformName // "win32" | "darwin" | "linux"
     const arch = ARCH_NAMES[context.arch] || "x64"
 
-    // For macOS Universal builds, keep both x64 and arm64 prebuilds in both temp slices
-    // so @electron/universal sees symmetric Mach-O paths across arm64 and x64.
-    if (platform === "darwin" && String(context.appOutDir || "").includes("universal")) return
-
     const resourcesDir = platform === "darwin" ? path.join(context.appOutDir, `${context.packager.appInfo.productFilename}.app`, "Contents", "Resources") : path.join(context.appOutDir, "resources")
     const unpackedModules = path.join(resourcesDir, "app.asar.unpacked", "node_modules")
+
+    // For macOS Universal builds, strip arch-dependent compiler metadata (.d / .deps / Makefile / config.gypi)
+    // and keep both x64 and arm64 prebuilds so @electron/universal merges cleanly.
+    if (platform === "darwin" && String(context.appOutDir || "").includes("universal")) {
+        stripBuildJunk(unpackedModules)
+        return
+    }
     if (!fs.existsSync(unpackedModules)) return
 
     // strip redundant unpacked native prebuilds that don't match the exact target OS and arch
