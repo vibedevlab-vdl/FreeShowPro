@@ -210,7 +210,7 @@
             <div class="wrap">
                 <div class="section-head light-head">
                     <h2>Perbandingan dengan software sejenis</h2>
-                    <p>Data diverifikasi dari dokumentasi resmi terbaru untuk FreeShow v1.6.8, ProPresenter v22, konsep ProPresenter+, dan EasyWorship 6, 7, serta 8.</p>
+                    <p>Data diverifikasi dari sumber resmi terbaru untuk FreeShow v1.6.8, ProPresenter v22, EasyWorship 6/7/8, VideoPsalm, OpenLP v3.1, dan Faithlife Proclaim.</p>
                 </div>
 
                 <div class="cmp-controls">
@@ -226,8 +226,10 @@
                             <option value="all">Semua kolom</option>
                             <option value="freeshow">vs FreeShow v1.6.8</option>
                             <option value="propresenter">vs ProPresenter v22</option>
-                            <option value="propresenter_plus">vs ProPresenter+ (Konsep)</option>
                             <option value="easyworship">vs EasyWorship 6/7/8</option>
+                            <option value="videopsalm">vs VideoPsalm</option>
+                            <option value="openlp">vs OpenLP v3.1</option>
+                            <option value="proclaim">vs Proclaim (Faithlife)</option>
                         </select>
                     </div>
                 </div>
@@ -240,8 +242,10 @@
                                 <th class="hl-col">FreeShowPro v1.0.0-beta</th>
                                 <th data-col="freeshow">FreeShow v1.6.8</th>
                                 <th data-col="propresenter">ProPresenter v22</th>
-                                <th data-col="propresenter_plus">ProPresenter+ (Konsep)</th>
                                 <th data-col="easyworship">EasyWorship 6 / 7 / 8</th>
+                                <th data-col="videopsalm">VideoPsalm</th>
+                                <th data-col="openlp">OpenLP v3.1</th>
+                                <th data-col="proclaim">Proclaim (Faithlife)</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -250,64 +254,80 @@
                                 <td class="hl-col"><strong>Windows (.exe/.msi), macOS Universal (Apple Silicon &amp; Intel), Linux (.AppImage/.deb/.rpm), Android (RemoteShowPro.apk)</strong></td>
                                 <td data-col="freeshow">Windows, macOS, Linux (+ RemoteShow web)</td>
                                 <td data-col="propresenter">macOS 13.5+ dan Windows 64-bit (tanpa Linux)</td>
-                                <td data-col="propresenter_plus">Windows, macOS, Linux (konseptual)</td>
                                 <td data-col="easyworship">EW 6/7: Windows saja. EW 8: Windows dan macOS 14+ Apple Silicon (tanpa Linux)</td>
+                                <td data-col="videopsalm">Windows saja (bisa portabel via USB; tanpa macOS/Linux native)</td>
+                                <td data-col="openlp">Windows, macOS, Linux, dan FreeBSD</td>
+                                <td data-col="proclaim">macOS dan Windows (+ editor web/iOS/Android di paket Pro)</td>
                             </tr>
                             <tr data-cat="platform">
                                 <td class="sticky-col">Harga dan Lisensi</td>
                                 <td class="hl-col"><strong>Gratis selamanya</strong>, tanpa batas komputer dan tanpa langganan</td>
                                 <td data-col="freeshow">Gratis selamanya, tanpa batas komputer</td>
                                 <td data-col="propresenter">Langganan per seat: $29/bln atau $289/thn (1 seat), $189/seat (2–4)</td>
-                                <td data-col="propresenter_plus">Target gratis tanpa langganan</td>
                                 <td data-col="easyworship">Campus Subscription (AWA): Basic ~$17.50–$21/bln; Premium ~$27–$33/bln</td>
+                                <td data-col="videopsalm">100% Gratis (freeware, tanpa langganan atau watermark)</td>
+                                <td data-col="openlp">100% Gratis selamanya, tanpa batas instalasi</td>
+                                <td data-col="proclaim">Langganan tim (unlimited seat): Standard ~$269.99/thn, Pro ~$399.99/thn, Partner ~$999.99/thn</td>
                             </tr>
                             <tr data-cat="platform">
                                 <td class="sticky-col">Open-Source</td>
                                 <td class="hl-col"><strong>Ya (GNU GPL v3.0)</strong>, mengembangkan source code FreeShow</td>
                                 <td data-col="freeshow">Ya (GNU GPL v3.0, ChurchApps)</td>
                                 <td data-col="propresenter">Tidak (closed-source / proprietary)</td>
-                                <td data-col="propresenter_plus">Target open-source</td>
                                 <td data-col="easyworship">Tidak (closed-source / proprietary)</td>
+                                <td data-col="videopsalm">Tidak (freeware closed-source / proprietary)</td>
+                                <td data-col="openlp">Ya (GNU GPL v3.0)</td>
+                                <td data-col="proclaim">Tidak (closed-source / proprietary cloud)</td>
                             </tr>
                             <tr data-cat="broadcast">
                                 <td class="sticky-col">Layer, Looks, PVW/PGM</td>
                                 <td class="hl-col"><strong>8-Layer penuh, Audience Looks, PVW/PGM T-Bar, Volunteer Safe Mode, Flight Check</strong></td>
                                 <td data-col="freeshow">4–5 layer, hot-fire tanpa PVW/PGM dan Looks</td>
                                 <td data-col="propresenter">8-Layer dan Looks (tanpa PVW/PGM T-Bar dan Volunteer Lock)</td>
-                                <td data-col="propresenter_plus">8+ Layer, PVW/PGM, Volunteer Lock</td>
                                 <td data-col="easyworship">Single-layer linear; Preview/Live dasar tanpa T-Bar</td>
+                                <td data-col="videopsalm">Single-layer berbasis agenda dan edit live; tanpa 8-layer &amp; T-Bar</td>
+                                <td data-col="openlp">Service Manager + Theme &amp; Alerts; tanpa 8-layer, Looks, dan T-Bar</td>
+                                <td data-col="proclaim">Dual/Virtual Screen (Main + Lower-3rd) &amp; kolaborasi cloud; tanpa 8-layer penuh &amp; T-Bar</td>
                             </tr>
                             <tr data-cat="broadcast">
-                                <td class="sticky-col">Mapping, Blending, DMX</td>
-                                <td class="hl-col"><strong>GPU Quad Warp, 4-Edge Soft Blending, 7 LUT, Art-Net 4 DMX, Failover, LAN CRDT</strong></td>
-                                <td data-col="freeshow">Edge blending 2 sisi dasar; tanpa Quad Warp, LUT, DMX, Failover</td>
-                                <td data-col="propresenter">Edge Blending, DMX 1-arah, HDR PQ/HLG; tanpa Quad Warp/Failover</td>
-                                <td data-col="propresenter_plus">Quad + 3D Mesh, Edge Blend, HDR, DMX, Failover</td>
-                                <td data-col="easyworship">Tidak tersedia</td>
+                                <td class="sticky-col">NDI, Mapping, Blending, DMX</td>
+                                <td class="hl-col"><strong>NDI + SDI, GPU Quad Warp, 4-Edge Soft Blending, 7 LUT, Art-Net 4 DMX, Failover, LAN CRDT</strong></td>
+                                <td data-col="freeshow">NDI + SDI, edge blending 2 sisi dasar; tanpa Quad Warp, LUT, DMX, Failover</td>
+                                <td data-col="propresenter">NDI + SDI Key/Fill, Edge Blending, DMX 1-arah, HDR PQ/HLG; tanpa Quad Warp/Failover</td>
+                                <td data-col="easyworship">NDI Alpha &amp; Alpha Key/Fill; tanpa Mapping, Blending, DMX</td>
+                                <td data-col="videopsalm">Tanpa NDI native (pakai window capture OBS/vMix); tanpa Mapping/DMX</td>
+                                <td data-col="openlp">Tanpa NDI native langsung (lewat OBS/capture); tanpa Mapping/Blending/DMX</td>
+                                <td data-col="proclaim">NDI Alpha native &amp; trigger lighting/MIDI dasar; tanpa Quad Warp/Edge Blend</td>
                             </tr>
                             <tr data-cat="broadcast">
                                 <td class="sticky-col">AI dan Kontrol HP</td>
                                 <td class="hl-col"><strong>Lyrics Auto-Follow, Live Captions, Deteksi Ayat Offline ID+EN, RemoteShowPro APK</strong></td>
                                 <td data-col="freeshow">STT dasar dan RemoteShow web</td>
                                 <td data-col="propresenter">ProPresenter Remote iOS/Android (tanpa AI lirik/ayat)</td>
-                                <td data-col="propresenter_plus">AI Lirik, Captions, Scripture, Remote</td>
                                 <td data-col="easyworship">EW Remote App (tanpa AI live)</td>
+                                <td data-col="videopsalm">Pencarian lirik/ayat instan lokal; tanpa AI live &amp; tanpa aplikasi remote native</td>
+                                <td data-col="openlp">Web Remote bawaan + aplikasi komunitas (tanpa AI live)</td>
+                                <td data-col="proclaim">Proclaim Remote App iOS/Android (+ anotasi live &amp; polling); tanpa AI lirik/ayat</td>
                             </tr>
                             <tr data-cat="lang">
                                 <td class="sticky-col">Dukungan Bahasa</td>
                                 <td class="hl-col"><strong>31 bahasa UI (termasuk Bahasa Indonesia), 200+ Alkitab, AI ayat ID dan EN</strong></td>
                                 <td data-col="freeshow">31 bahasa UI (termasuk Bahasa Indonesia), 200+ Alkitab</td>
                                 <td data-col="propresenter">10 bahasa UI (belum ada UI Bahasa Indonesia)</td>
-                                <td data-col="propresenter_plus">Multi-bahasa UI dan Alkitab</td>
                                 <td data-col="easyworship">UI khusus Bahasa Inggris (EW 6/7/8) + 90+ plugin Alkitab</td>
+                                <td data-col="videopsalm">28–47 bahasa UI + 3.000+ terjemahan Alkitab (tampilan bilingual)</td>
+                                <td data-col="openlp">Multi-bahasa UI komunitas + impor berbagai terjemahan Alkitab</td>
+                                <td data-col="proclaim">3 bahasa UI (Inggris, Spanyol, Portugis — belum ada UI Indonesia) + 60+ Alkitab</td>
                             </tr>
                             <tr data-cat="lang">
                                 <td class="sticky-col">Efisiensi Resource</td>
                                 <td class="hl-col"><strong>Lebih ringan dari FreeShow: 0 idle wakeups, 100 MB cache cap, real V8 GC</strong></td>
                                 <td data-col="freeshow">Electron standar (timer idle aktif)</td>
                                 <td data-col="propresenter">Optimal di Apple Silicon; lebih berat di Windows</td>
-                                <td data-col="propresenter_plus">Engine native GPU-first</td>
                                 <td data-col="easyworship">Cukup ringan di Windows; butuh GPU 3+ display untuk Alpha</td>
+                                <td data-col="videopsalm">Sangat ringan di Windows lawas maupun modern</td>
+                                <td data-col="openlp">Ringan (Python/Qt) di berbagai spesifikasi PC/Linux</td>
+                                <td data-col="proclaim">Bergantung sinkronisasi cloud; menengah di macOS/Windows</td>
                             </tr>
                         </tbody>
                     </table>
