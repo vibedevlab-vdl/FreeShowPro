@@ -141,179 +141,25 @@
     }
 
     function initAppPreview() {
-        // View tabs
-        const vtabs = document.querySelectorAll("[data-view]");
-        vtabs.forEach((tab) => {
-            tab.addEventListener("click", () => {
-                const v = tab.getAttribute("data-view");
-                vtabs.forEach((t) => {
-                    const on = t === tab;
-                    t.classList.toggle("active", on);
-                    t.setAttribute("aria-selected", String(on));
-                });
-                ["workspace", "edge", "scripture"].forEach((id) => {
-                    const el = document.getElementById(`view-${id}`);
-                    if (el) el.hidden = id !== v;
-                });
+        const fsBtn = document.getElementById("btn-app-fullscreen");
+        const shell = document.getElementById("live-app-shell");
+        if (fsBtn && shell) {
+            fsBtn.addEventListener("click", async () => {
+                try {
+                    if (document.fullscreenElement) {
+                        await document.exitFullscreen();
+                    } else if (shell.requestFullscreen) {
+                        await shell.requestFullscreen();
+                    }
+                } catch (_err) {
+                    // Fallback: open in new tab if fullscreen blocked
+                    window.open("./app-demo/index.html", "_blank", "noopener");
+                }
             });
-        });
-
-        // Workspace PVW / PGM
-        const slides = [
-            { name: "Chorus", text: "Kasih setia-Mu tak berkesudahan, setiap pagi selalu baru" },
-            { name: "Yohanes 3:16", text: "Karena begitu besar kasih Allah akan dunia ini... (Yoh 3:16)" },
-            { name: "Pengumuman", text: "Youth Service — Jumat 19:00 WIB di Auditorium Utama" },
-            { name: "Penutup", text: "Tuhan Yesus memberkati. Sampai jumpa minggu depan." }
-        ];
-        let pvwIdx = 0;
-
-        const pvwName = document.getElementById("pvw-name");
-        const pvwText = document.getElementById("pvw-text");
-        const pgmName = document.getElementById("pgm-name");
-        const pgmText = document.getElementById("pgm-text");
-        const pgmFade = document.getElementById("pgm-fade");
-        const pgmFadeText = document.getElementById("pgm-fade-text");
-        const tbar = document.getElementById("tbar-range");
-        const tbarPct = document.getElementById("tbar-pct");
-        const pgmLower = document.getElementById("pgm-lower");
-        const pgmMsg = document.getElementById("pgm-msg");
-
-        const setPvw = (idx) => {
-            pvwIdx = idx;
-            const s = slides[pvwIdx];
-            if (pvwName) pvwName.textContent = s.name;
-            if (pvwText) pvwText.textContent = s.text;
-            if (pgmFadeText) pgmFadeText.textContent = s.text;
-            document.querySelectorAll("[data-slide]").forEach((el) => {
-                el.classList.toggle("active", Number(el.getAttribute("data-slide")) === idx);
-            });
-        };
-
-        const takePgm = () => {
-            const s = slides[pvwIdx];
-            if (pgmName) pgmName.textContent = s.name;
-            if (pgmText) pgmText.textContent = s.text;
-            if (pgmFade) pgmFade.style.opacity = "0";
-            if (tbar) tbar.value = "0";
-            if (tbarPct) tbarPct.textContent = "0%";
-        };
-
-        document.querySelectorAll("[data-slide]").forEach((el) => {
-            el.addEventListener("click", () => setPvw(Number(el.getAttribute("data-slide")) || 0));
-        });
-
-        document.querySelectorAll("[data-look]").forEach((btn) => {
-            btn.addEventListener("click", () => {
-                const look = btn.getAttribute("data-look");
-                document.querySelectorAll("[data-look]").forEach((b) => b.classList.toggle("active", b === btn));
-                if (pgmLower) pgmLower.hidden = look !== "stream";
-            });
-        });
-
-        const cutBtn = document.getElementById("btn-cut");
-        if (cutBtn) cutBtn.addEventListener("click", takePgm);
-
-        const autoBtn = document.getElementById("btn-auto");
-        if (autoBtn) {
-            autoBtn.addEventListener("click", () => {
-                let pct = 0;
-                const tick = () => {
-                    pct += 10;
-                    if (pct >= 100) { takePgm(); return; }
-                    if (pgmFade) pgmFade.style.opacity = String(pct / 100);
-                    if (tbar) tbar.value = String(pct);
-                    if (tbarPct) tbarPct.textContent = `${pct}%`;
-                    requestAnimationFrame(tick);
-                };
-                requestAnimationFrame(tick);
+            document.addEventListener("fullscreenchange", () => {
+                fsBtn.textContent = document.fullscreenElement ? "Keluar Layar Penuh" : "Layar Penuh";
             });
         }
-
-        if (tbar) {
-            tbar.addEventListener("input", () => {
-                const v = Number(tbar.value) || 0;
-                if (tbarPct) tbarPct.textContent = `${v}%`;
-                if (pgmFade) pgmFade.style.opacity = String(v / 100);
-                if (v >= 100) takePgm();
-            });
-        }
-
-        const msgBtn = document.getElementById("btn-msg");
-        if (msgBtn && pgmMsg) {
-            msgBtn.addEventListener("click", () => {
-                pgmMsg.hidden = !pgmMsg.hidden;
-                msgBtn.classList.toggle("active", !pgmMsg.hidden);
-            });
-        }
-
-        // Edge Blend inspector
-        const ebW = document.getElementById("eb-width");
-        const ebG = document.getElementById("eb-gamma");
-        const ebWVal = document.getElementById("eb-width-val");
-        const ebGVal = document.getElementById("eb-gamma-val");
-        const ebL = document.getElementById("eb-left");
-        const ebR = document.getElementById("eb-right");
-        const ebGrid = document.getElementById("eb-grid");
-        const ebGridCheck = document.getElementById("eb-grid-check");
-        let ebMode = "center";
-
-        const updateEdge = () => {
-            const w = ebW ? Number(ebW.value) : 18;
-            const g = ebG ? (Number(ebG.value) / 10).toFixed(1) : "2.2";
-            if (ebWVal) ebWVal.textContent = `${w}%`;
-            if (ebGVal) ebGVal.textContent = g;
-            if (ebL) ebL.style.width = ebMode === "left" ? "0%" : `${w}%`;
-            if (ebR) ebR.style.width = ebMode === "right" ? "0%" : `${w}%`;
-        };
-        if (ebW) ebW.addEventListener("input", updateEdge);
-        if (ebG) ebG.addEventListener("input", updateEdge);
-        if (ebGridCheck && ebGrid) ebGridCheck.addEventListener("change", () => { ebGrid.style.display = ebGridCheck.checked ? "block" : "none"; });
-        document.querySelectorAll("[data-blend]").forEach((btn) => {
-            btn.addEventListener("click", () => {
-                ebMode = btn.getAttribute("data-blend") || "center";
-                document.querySelectorAll("[data-blend]").forEach((b) => b.classList.toggle("active", b === btn));
-                updateEdge();
-            });
-        });
-
-        // Scripture offline parser demo
-        const books = {
-            kejadian: [1, "Kejadian"], genesis: [1, "Genesis"],
-            mazmur: [19, "Mazmur", "\"TUHAN adalah gembalaku, takkan kekurangan aku. Ia membaringkan aku di padang yang berumput hijau...\""],
-            psalm: [19, "Psalm"], matius: [40, "Matius"], matthew: [40, "Matthew"],
-            yohanes: [43, "Yohanes", "\"Karena begitu besar kasih Allah akan dunia ini, sehingga Ia telah mengaruniakan Anak-Nya yang tunggal...\""],
-            john: [43, "John", "\"For God so loved the world that he gave his one and only Son...\""],
-            roma: [45, "Roma"], romans: [45, "Romans", "\"And we know that in all things God works for the good of those who love him...\""],
-            korintus: [46, "Korintus"], corinthians: [46, "Corinthians"]
-        };
-        const scInput = document.getElementById("sc-input");
-        const scRef = document.getElementById("sc-ref");
-        const scMeta = document.getElementById("sc-meta");
-        const scText = document.getElementById("sc-text");
-
-        const parseSc = (val) => {
-            const m = (val || "").match(/\b(kejadian|genesis|mazmur|psalm|matius|matthew|yohanes|john|roma|romans|korintus|corinthians)\s*(?:pasal|chapter)?\s*(\d{1,3})\s*(?::|ayat|verse)\s*(\d{1,3})(?:\s*(?:-|sampai|hingga|to)\s*(\d{1,3}))?/i);
-            if (!scRef || !scMeta || !scText) return;
-            if (!m) {
-                scRef.textContent = "Belum ada kutipan terdeteksi";
-                scMeta.textContent = "Offline parser siap";
-                scText.textContent = "Coba ketik: Yohanes pasal 3 ayat 16, Kejadian 1:1, atau Romans chapter 8 verse 28.";
-                return;
-            }
-            const info = books[m[1].toLowerCase()] || [0, m[1]];
-            const range = m[4] ? `${m[3]}–${m[4]}` : m[3];
-            scRef.textContent = `${info[1]} ${m[2]}:${range}`;
-            scMeta.textContent = `Kitab #${info[0]} · 0.14 ms · Offline`;
-            scText.textContent = info[2] || `Referensi ${scRef.textContent} terdeteksi secara lokal dan siap dicocokkan ke database Alkitab FreeShowPro.`;
-        };
-        if (scInput) scInput.addEventListener("input", () => parseSc(scInput.value));
-        document.querySelectorAll("[data-sc-sample]").forEach((btn) => {
-            btn.addEventListener("click", () => {
-                const phrase = btn.getAttribute("data-sc-sample") || "";
-                if (scInput) scInput.value = phrase;
-                parseSc(phrase);
-            });
-        });
     }
 
     function initComparison() {

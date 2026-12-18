@@ -88,144 +88,27 @@
                     <p class="hero-notice" id="release-status">Menghubungkan ke rilis GitHub vibedevlab-vdl/FreeShowPro...</p>
                 </div>
 
-                <!-- Application Window Preview (Exact FreeShowPro Studio Dark 3-Pane Layout) -->
-                <div class="app-frame" aria-label="Pratinjau interaktif antarmuka FreeShowPro">
-                    <div class="app-titlebar">
+                <!-- Live Embedded Real FreeShowPro Application (Actual Production Svelte Bundle) -->
+                <div class="live-app-shell" id="live-app-shell" aria-label="Simulasi langsung aplikasi FreeShowPro">
+                    <div class="live-app-bar">
                         <div class="app-traffic" aria-hidden="true"><span></span><span></span><span></span></div>
                         <div class="app-title">
                             <img src="./assets/freeshowpro-logo.svg" alt="" width="16" height="16" />
-                            <span>FreeShowPro — Ibadah Minggu Raya</span>
+                            <span>FreeShowPro v1.0.0-beta — Aplikasi Interaktif Langsung</span>
                         </div>
-                        <div class="app-view-tabs" role="tablist" aria-label="Ganti tampilan pratinjau">
-                            <button type="button" class="vtab active" role="tab" aria-selected="true" data-view="workspace">Workspace</button>
-                            <button type="button" class="vtab" role="tab" aria-selected="false" data-view="edge">Edge Blend</button>
-                            <button type="button" class="vtab" role="tab" aria-selected="false" data-view="scripture">AI Ayat (ID/EN)</button>
-                        </div>
-                    </div>
-
-                    <!-- View 1: Real 3-Pane FreeShowPro Workspace -->
-                    <div class="app-body" id="view-workspace">
-                        <div class="pane-projects">
-                            <div class="pane-label">Projects</div>
-                            <button type="button" class="proj-item active" data-slide="0">01. Besar Setia-Mu</button>
-                            <button type="button" class="proj-item" data-slide="1">02. Yohanes 3:16</button>
-                            <button type="button" class="proj-item" data-slide="2">03. Pengumuman</button>
-                            <button type="button" class="proj-item" data-slide="3">04. Berkat Penutup</button>
-
-                            <div class="pane-label sep">Audience Look</div>
-                            <div class="look-list">
-                                <button type="button" class="look-item active" data-look="foh">FOH Main LED</button>
-                                <button type="button" class="look-item" data-look="stream">Livestream Lower-3rd</button>
-                                <button type="button" class="look-item" data-look="clean">Sermon Clean</button>
-                            </div>
-                        </div>
-
-                        <div class="pane-slides">
-                            <div class="pane-label">Klik slide untuk kirim ke Preview (PVW)</div>
-                            <div class="slides-grid">
-                                <button type="button" class="slide-thumb active" data-slide="0">
-                                    <span class="st-group g-blue">Chorus</span>
-                                    <span class="st-body">Kasih setia-Mu tak berkesudahan, setiap pagi selalu baru</span>
-                                </button>
-                                <button type="button" class="slide-thumb" data-slide="1">
-                                    <span class="st-group g-teal">Scripture</span>
-                                    <span class="st-body">Karena begitu besar kasih Allah akan dunia ini... (Yoh 3:16)</span>
-                                </button>
-                                <button type="button" class="slide-thumb" data-slide="2">
-                                    <span class="st-group g-slate">Announcement</span>
-                                    <span class="st-body">Youth Service — Jumat 19:00 WIB di Auditorium Utama</span>
-                                </button>
-                                <button type="button" class="slide-thumb" data-slide="3">
-                                    <span class="st-group g-slate">Closing</span>
-                                    <span class="st-body">Tuhan Yesus memberkati. Sampai jumpa minggu depan.</span>
-                                </button>
-                            </div>
-                        </div>
-
-                        <div class="pane-broadcast">
-                            <div class="mon-block">
-                                <div class="mon-caption"><span>Preview (PVW)</span><span id="pvw-name">Chorus</span></div>
-                                <div class="mon-box" id="pvw-box">
-                                    <span id="pvw-text">Kasih setia-Mu tak berkesudahan, setiap pagi selalu baru</span>
-                                </div>
-                            </div>
-
-                            <div class="mon-block">
-                                <div class="mon-caption"><span>Program (PGM)</span><span id="pgm-name">Verse 1</span></div>
-                                <div class="mon-box live" id="pgm-box">
-                                    <span id="pgm-text">Sungguh besar setia-Mu Tuhan, nyata di sepanjang hidupku</span>
-                                    <div class="pgm-fade" id="pgm-fade" style="opacity:0;"><span id="pgm-fade-text"></span></div>
-                                    <div class="pgm-lower" id="pgm-lower" hidden>Lower-3rd Livestream</div>
-                                    <div class="pgm-msg" id="pgm-msg" hidden>Parkir B-412 mohon dipindahkan</div>
-                                </div>
-                            </div>
-
-                            <div class="bus-controls">
-                                <button type="button" class="bus-btn cut" id="btn-cut">CUT</button>
-                                <button type="button" class="bus-btn auto" id="btn-auto">AUTO</button>
-                                <button type="button" class="bus-btn" id="btn-msg">Message</button>
-                            </div>
-                            <label class="tbar-ctrl">
-                                <span>T-Bar <strong id="tbar-pct">0%</strong></span>
-                                <input type="range" id="tbar-range" min="0" max="100" value="0" />
-                            </label>
+                        <div class="live-app-actions">
+                            <button type="button" class="vtab" id="btn-app-fullscreen" title="Perbesar layar penuh">Layar Penuh</button>
+                            <a href="./app-demo/index.html" target="_blank" rel="noopener noreferrer" class="vtab">Buka di Tab Baru</a>
                         </div>
                     </div>
-
-                    <!-- View 2: 4-Edge Soft Edge Blending Inspector -->
-                    <div class="app-body single-view" id="view-edge" hidden>
-                        <div class="inspector-grid">
-                            <div class="inspector-controls">
-                                <div class="pane-label">Multi-Projector 4-Edge Soft Blending</div>
-                                <p class="inspector-note">Dijalankan langsung oleh GPU CSS mask compositor tanpa beban JavaScript per frame.</p>
-                                <div class="btn-row">
-                                    <button type="button" class="sm-btn active" data-blend="center">Center (L+R)</button>
-                                    <button type="button" class="sm-btn" data-blend="left">Left Projector</button>
-                                    <button type="button" class="sm-btn" data-blend="right">Right Projector</button>
-                                </div>
-                                <label class="tbar-ctrl">
-                                    <span>Overlap Width <strong id="eb-width-val">18%</strong></span>
-                                    <input type="range" id="eb-width" min="0" max="35" value="18" />
-                                </label>
-                                <label class="tbar-ctrl">
-                                    <span>Gamma Curve <strong id="eb-gamma-val">2.2</strong></span>
-                                    <input type="range" id="eb-gamma" min="10" max="35" value="22" />
-                                </label>
-                                <label class="check-row">
-                                    <input type="checkbox" id="eb-grid-check" checked />
-                                    <span>Tampilkan garis kalibrasi overlap</span>
-                                </label>
-                            </div>
-                            <div class="eb-preview" id="eb-preview">
-                                <div class="eb-grid" id="eb-grid"></div>
-                                <div class="eb-left" id="eb-left"></div>
-                                <div class="eb-right" id="eb-right"></div>
-                                <div class="eb-label">Output 1 · 1920×1080 · 60fps</div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- View 3: Offline Bilingual EN+ID Scripture Listener -->
-                    <div class="app-body single-view" id="view-scripture" hidden>
-                        <div class="inspector-grid">
-                            <div class="inspector-controls">
-                                <div class="pane-label">Offline AI Scripture Listener (66 Kitab ID + EN)</div>
-                                <p class="inspector-note">Ketik kalimat khotbah di bawah untuk menguji deteksi ayat lokal tanpa API cloud.</p>
-                                <input type="text" id="sc-input" class="text-field" value="Mari kita buka Yohanes pasal 3 ayat 16 hari ini" aria-label="Uji kalimat kutipan Alkitab" />
-                                <div class="btn-row">
-                                    <button type="button" class="sm-btn" data-sc-sample="Mari kita buka Yohanes pasal 3 ayat 16 hari ini">Yohanes 3:16</button>
-                                    <button type="button" class="sm-btn" data-sc-sample="Bacaan kita dari Mazmur 23 ayat 1 sampai 4">Mazmur 23:1-4</button>
-                                    <button type="button" class="sm-btn" data-sc-sample="Let us read Romans chapter 8 verse 28 together">Romans 8:28</button>
-                                </div>
-                            </div>
-                            <div class="sc-result">
-                                <div class="sc-head">
-                                    <strong id="sc-ref">Yohanes 3:16</strong>
-                                    <span id="sc-meta">Kitab #43 · 0.14 ms · Offline</span>
-                                </div>
-                                <p id="sc-text">"Karena begitu besar kasih Allah akan dunia ini, sehingga Ia telah mengaruniakan Anak-Nya yang tunggal..."</p>
-                            </div>
-                        </div>
+                    <div class="live-app-viewport">
+                        <iframe
+                            id="freeshowpro-live-iframe"
+                            src="./app-demo/index.html"
+                            title="Simulasi Interaktif Aplikasi FreeShowPro"
+                            loading="eager"
+                            allow="fullscreen"
+                        ></iframe>
                     </div>
                 </div>
             </div>
